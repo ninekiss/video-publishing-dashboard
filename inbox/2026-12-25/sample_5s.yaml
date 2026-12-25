@@ -1,0 +1,17 @@
+# 示例测试素材配置（5秒倒计时视频 + 多尺寸测试封面），仅供功能验证
+title: 测试5秒视频｜封面尺寸验证
+description: 自动化工作流测试素材：5秒倒计时视频 + 各尺寸测试封面。
+tags:
+- 测试
+- 日常
+- 素材
+cover: sample_cover_16x9_1920x1080.jpg
+platforms:
+  douyin:
+    cover: sample_cover_4x3_1440x1080.jpg
+    cover_43: sample_cover_4x3_1440x1080.jpg
+    cover_34: sample_cover_3x4_1080x1440.jpg
+  bilibili:
+    cover: sample_cover_16x9_1920x1080.jpg
+    copyright: 1
+    cover_43: sample_cover_4x3_1440x1080.jpg

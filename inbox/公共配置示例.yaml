@@ -1,0 +1,37 @@
+# 公共配置模板：复制本文件到任意目录，并重命名为 common.yaml 或 公共配置.yaml 即生效。
+# 注意：本文件名叫「公共配置示例.yaml」，不会被扫描器自动加载，只是模板。
+#
+# 优先级（后者覆盖前者）：
+#   1. 全局 config.yaml 的 defaults
+#   2. 上级目录公共配置（如 inbox/common.yaml）
+#   3. 下级/所在目录公共配置（如 inbox/系列A/公共配置.yaml）
+#   4. 视频专属配置（video.yaml 或 <视频同名>.yaml；单视频目录也兼容 meta.yaml）
+# 所有封面相对路径均相对于「声明它的那个 yaml 所在目录」解析，支持跨层继承。
+# tags 会逐层追加合并（自动去重），其余字段就近覆盖；封面写 null 可清空上级封面。
+
+# title 支持占位符：{dir}=所在目录名，{parent}=上级目录名，{stem}=视频文件名（不含扩展名），{n}=目录内第几个视频，{nn}=两位序号
+# 例如目录 inbox/美食系列/第01期/video.mp4 配公共 title: "{dir}" → 标题「第01期」；若完全不写 title 且视频叫 video.mp4，自动用所在目录名当标题。
+title: "{dir}"
+description: 系列公共简介（子目录或 video.yaml 可覆盖）
+tags: [日常, 记录]
+
+cover: cover.png            # 可选：公共主封面（相对本 yaml 所在目录）
+# cover_43: cover_43.png    # 可选：4:3 横封面（抖音横封面 / B站 4:3 封面共用）
+# cover_34: cover_34.png    # 可选：抖音 3:4 竖封面
+
+platforms:
+  douyin:
+    # title: "{dir}｜抖音版"
+    # declaration: 内容由AI生成
+    # cover_43: cover_43.png
+    # cover_34: cover_34.png
+  bilibili:
+    copyright: 1
+    # declaration: 内容无需标注
+    # category: 日常
+
+# 不配 yaml 纯放图片也可以：在目录里直接放通用文件名图片会自动识别（就近目录优先）：
+#   video.mp4 + cover.png / cover.jpg        → 主封面
+#   cover_43.png（或 cover_4x3.png）         → 4:3 横封面（两平台通用）
+#   cover_34.png（或 cover_3x4.png）         → 抖音 3:4 竖封面
+#   cover_169.png（或 cover_16x9.png）       → B站 16:9 封面

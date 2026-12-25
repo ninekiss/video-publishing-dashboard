@@ -1,0 +1,32 @@
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# 本地运行数据（浏览器档案 Cookie、队列 SQLite、日志、后台截图）
+/data/
+
+# 素材投放目录默认全部忽略，防止用户自己的视频/封面被误提交。
+# 仅精确放行配置模板和官方测试素材（逐文件放行，不放行整个目录，后续往目录里加文件也不会入库）。
+/inbox/*
+!/inbox/文案配置示例.yaml
+!/inbox/公共配置示例.yaml
+!/inbox/2026-12-25/
+/inbox/2026-12-25/*
+!/inbox/2026-12-25/sample_5s.mp4
+!/inbox/2026-12-25/sample_5s.yaml
+!/inbox/2026-12-25/sample_cover_16x9_1920x1080.jpg
+!/inbox/2026-12-25/sample_cover_4x3_1440x1080.jpg
+!/inbox/2026-12-25/sample_cover_3x4_1080x1440.jpg
+!/inbox/2026-12-25/sample_cover_9x16_1080x1920.jpg
+!/inbox/2026-12-25/sample_covers_preview.jpg
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

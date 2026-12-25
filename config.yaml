@@ -1,0 +1,26 @@
+inbox_dir: inbox
+scan_recursive: true    # 扫描素材默认递归子目录；公共配置 common.yaml / 公共配置.yaml 可逐级继承
+plugin_dirs: []
+browser:
+  channel: chrome
+  headless: false
+  mode: dev
+queue:
+  max_attempts: 2
+  retry_delay_seconds: 60
+  workers: 1
+  login_check_interval: 30
+accounts:
+  douyin_main:
+    platform: douyin
+  bilibili_main:
+    platform: bilibili
+defaults:
+  platforms:
+    douyin: {}
+      # declaration 可选：内容由AI生成 / 内容为个人观点或见解 / 内容为转载信息 / 内容含营销推广信息 / 虚构演绎，仅供娱乐 / 无需添加自主声明
+      # 不写则保持页面默认不改动
+    bilibili:
+      copyright: 1        # 1 原创 / 2 转载（转载时另配 source: 转载来源URL）
+      declaration: 内容无需标注
+      # declaration 可选：内容无需标注 / 含AI生成内容 / 含虚构演绎内容 / 内容含营销信息 / 个人观点，仅供参考 / 内容为转载

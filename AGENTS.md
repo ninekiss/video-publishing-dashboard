@@ -1,0 +1,122 @@
+# AGENTS.md — 项目说明与协作规范
+
+面向 AI 编码助手与维护者的项目导览、运行方式、架构约定与安全红线。
+
+## 1. 项目概览
+
+- **定位**：本地视频 + 封面自动发布工作台。以插件支持抖音（Douyin）与哔哩哔哩（Bilibili），支持 CLI 与本地 Web 工作台（实时预览、任务监控、实时操作画面、扫码登录、Worker 控制）。
+- **技术栈**：Python 3.10+（当前环境 3.11）、Playwright（sync API，优先本机 Chrome 持久化档案）、SQLite 任务队列、FastAPI + Uvicorn 内嵌 Web UI、原生 HTML/JS 单页前端（无前端构建步骤）。
+- **平台要求**：主要在 Windows 上运行（Git Bash / PowerShell 均可）。
+
+## 2. 目录与模块职责
+
+```
+publisher/
+  __main__.py / cli.py    CLI 入口（python -m publisher ...）
+  config.py               config.yaml 加载、默认配置合并、账号与档案路径解析
+  models.py               PublishTask / PublishOptions / PublishResult 数据模型
+  browser.py              persistent_context：Chrome 持久化档案、窗口模式（dev/online）、CDP 端口
+  plugins.py              PlatformPlugin 抽象基类与插件发现（内置、entry_points、plugin_dirs）
+  scanner.py              递归素材扫描、四级公共配置深合并、通用封面识别、生成 PublishTask
+  queue.py                SQLite 任务队列（data/queue.db），任务状态与重试
+  worker.py               Worker 调度循环、浏览器锁、CDP 实时流事件发布、账号登录态检测
+  events.py               进程内事件总线 bus（SSE 推送任务/日志/登录态/实时流事件）
+  web/
+    app.py                FastAPI 路由、SSE、扫描与入队、Worker 生命周期、/api/live/mjpg/{task_id}
+    live_stream.py        CDP Page.startScreencast 采集与 MJPEG 订阅分发（LiveStreamHub）
+    static/index.html     单页 Web UI（修改后浏览器刷新即生效，无需重启服务）
+plugins/
+  _common.py              多选择器容错、可见元素优先、文件注入等通用辅助函数
+  douyin/plugin.py        抖音上传插件
+  bilibili/plugin.py      B站投稿插件
+custom_plugins/_template.py  外部插件模板（去掉文件名前导下划线即可被 plugin_dirs 加载）
+config.yaml / config.example.yaml  本地运行配置 / 配置模板
+inbox/                    默认素材投放目录（用户素材不入 git）
+data/                     浏览器档案（含 Cookie）、queue.db、截图与日志（不入 git）
+```
+
+## 3. 常用运行命令
+
+在项目根目录执行：
+
+```bash
+# 启动 Web 工作台（默认 http://127.0.0.1:8765）
+python -m publisher web
+python -m publisher.web --port 8765 --open
+
+# CLI
+python -m publisher init                     # 初始化配置与目录
+python -m publisher plugins                  # 查看已发现插件
+python -m publisher login --all              # 打开有头浏览器扫码登录（档案存于 data/profiles/）
+python -m publisher check                    # 检查账号 Cookie 登录态
+python -m publisher scan inbox               # 扫描素材（默认递归），--no-recursive 关闭递归
+python -m publisher scan inbox --enqueue     # 扫描并写入队列
+python -m publisher run --dry-run            # 运行队列（--dry-run 填完表单不点发布）
+python -m publisher status                   # 查看队列状态
+```
+
+环境注意：
+
+- **Windows 中文输出乱码**：在 Git Bash 里跑临时 Python 脚本时，用 `PYTHONIOENCODING=utf-8 python -X utf8 ...` 并将输出重定向到 UTF-8 临时文件再 `cat`，避免控制台 GBK 解码错误；用完清理临时文件。
+- **改前端 vs 改后端**：`index.html` 每次请求实时读取，刷新页面即可；修改任何 Python 文件后必须重启 Web 服务才生效。
+- **重启 Web 的副作用**：Web 内嵌 Worker 随进程退出。重启后需调用 `POST /api/worker/start`（或 Web 界面按钮）按原参数恢复 Worker 运行，不要改变用户原有的 Worker 配置。
+
+## 4. 素材扫描与配置继承（`publisher/scanner.py`）
+
+### 优先级（低 → 高，深合并）
+
+1. 全局 `config.yaml` 中的 `defaults`（封面相对路径相对 `config.yaml` 目录解析）
+2. 上级目录公共配置（如 `inbox/common.yaml`）
+3. 更深层 / 所在目录公共配置（如 `inbox/系列A/公共配置.yaml`）
+4. 视频专属配置（`<视频同名>.yaml` / `.yml` / `.json`；单视频目录额外兼容 `meta.yaml` / `metadata.yaml`）
+
+- **公共配置文件名白名单**：`common.yaml/.yml/.json`、`公共配置.yaml/.yml/.json`、`_common.yaml/.yml`、`default.yaml`、`defaults.yaml`。像 `文案配置示例.yaml`、`公共配置示例.yaml`、`config.yaml` 这类名字**不会**被当作公共配置加载，新增公共配置支持时必须显式加入 `COMMON_FILENAMES`。
+- **合并规则**：普通字段就近覆盖；`tags` 列表追加并去重；`cover` / `cover_43` / `cover_169` / `cover_34` 设为 `null` 或 `""` 可清除上级继承值。
+- **封面路径解析**：每一层的封面相对路径在合并前按**该 YAML 所在目录**解析为绝对路径；文件不存在时丢弃该键并记录 warning，保留上级有效封面。
+- **标题占位符**：支持 `{dir}`（所在目录名）、`{parent}`（上级目录名）、`{stem}`（视频文件名去扩展名）、`{n}` / `{nn}`（目录内序号），使用字符串 `.replace` 实现，标题本身含 `{}` 也不会报错。
+- **通用文件名自动识别**（无需 yaml 也能配对，就近目录优先、向上继承）：
+  - 主封面：`cover.*`、`thumb.*`、`thumbnail.*`（扩展名支持 jpg/jpeg/png/webp）
+  - 4:3 横封面：`cover_43.*`、`cover_4x3.*`、`cover_4_3.*`
+  - 抖音 3:4 竖封面：`cover_34.*`、`cover_3x4.*`、`cover_3_4.*`
+  - B站 16:9 封面：`cover_169.*`、`cover_16x9.*`、`cover_16_9.*`
+  - 视频通用名：`video.mp4`（及 `video1.mp4` 等数字后缀）若未配置 `title`，自动用所在文件夹名作为标题。
+- **配置优先级提示**：`PublishTask.extra` 会带上平台覆盖项，`platforms.<name>.enabled: false` 可跳过该平台；入队时 `platform_overrides` 中除 `title/tags/account` 外写入 `extra`，封面覆盖 `cover_path`。
+
+## 5. 平台插件约定
+
+- 实现 `publisher.plugins.PlatformPlugin`：`name`、`validate`、`publish` 必须实现；模块底部暴露 `PLUGIN = ...`。
+- 发现方式：内置 `plugins.<name>.plugin`、`pyproject.toml` entry_points（`video_publisher.platforms`）、`config.yaml` 的 `plugin_dirs`（如 `custom_plugins`）目录下非 `_` 开头的 `.py` 文件。
+- **文件上传**：统一使用 `set_input_files`（配合 `plugins/_common.py` 的 `set_file_first` / `wait_and_set_file`，兼容子 frame 异步挂载）。**不要**通过点击“上传封面/更换封面”按钮来触发文件选择——那会弹出原生文件对话框，阻塞自动化并干扰用户。
+- **抖音要点**：横封面 `cover_43`（4:3）与竖封面 `cover_34`（3:4）分开上传；`cover` 作为兜底；自主声明 `declaration` 支持完整文案或简称归一化，通过 `label.semi-radio` 选择后点“确定”。
+- **B站要点**：个人空间 16:9 封面（`cover` / `cover_169`）与首页推荐 4:3 封面（`cover_43`）分开上传；`copyright`（1 原创 / 2 转载，转载配 `source`）、`category`、`declaration` 下拉项需校验 `.bcc-option` 回显，失败要重试。
+- **dry-run 分支**：所有插件必须在 `options.dry_run` 为 `True` 时于最终发布按钮之前返回 `PublishResult(success=True, ..., data={"dry_run": True})`，绝不能点击发布/投稿按钮。
+
+## 6. 实时执行画面架构（CDP 投屏，非截图轮询）
+
+- Worker 每次执行任务时为 Chrome 分配空闲本地端口并传入 `--remote-debugging-port=<port>`，开启 `--disable-backgrounding-occluded-windows` 等防节流参数（因此 `online` 模式最小化窗口也能持续出帧），通过 `Target.getTargetInfo` 取 `target_id`，经 `bus` 广播 `live_stream` started/stopped。
+- `LiveStreamHub` 订阅总线，用独立守护线程 + `websockets.sync.client` **直连 CDP WebSocket**（不要改用跨线程 Playwright greenlet session，避免回调时序与 TargetClosed 噪音），发送 `Page.startScreencast` 并逐帧立即 `screencastFrameAck`。
+- **清晰度**：用户屏幕为 4K + 150% 缩放，浏览器原生物理帧可达 3840×1886。必须传 `maxWidth: 3840, maxHeight: 2160` 保持原生分辨率，否则会缩放变糊。
+- 质量档位（`QUALITY_PRESETS`）：
+  - `png`（默认）：原生尺寸无损 PNG，清晰度和截图一致；
+  - `hd`：原生尺寸 JPEG quality=92；
+  - `sd`：1920×1200 JPEG quality=75，省带宽。
+- MJPEG 通过 `StreamingResponse` 分发，每帧 part 头写对应 `Content-Type`；订阅队列 `maxsize=2`，满则丢旧帧放新帧保证零延迟；切档位通过关闭当前 ws 触发外层重连应用新参数。
+- 前端 `<img>` 在流式模式下**不要反复重设 `src`**（会断流重连）；流结束（任务完成或无订阅者空闲超时）自动回落到任务最新截图。
+- 用户偏好：实时预览要连续流而非截图轮询，默认 `png` 原生全像素无损画质，不要擅自改低默认分辨率。
+
+## 7. 测试与安全红线（必须遵守）
+
+1. **严禁擅自真实发布**：任何自动化测试、插件联调一律 `dry_run=True`（Worker 参数 `dry_run_override=True`），不得点击抖音“发布”或 B站“立即投稿”，除非用户当场明确授权。
+2. **Worker 状态与参数恢复**：测试结束后必须恢复原 Worker 配置并保持运行状态。用户基准配置：
+   `workers=1, headless=False, browser_mode='online', dry_run_override=True, hold_seconds=0.0, mode='daemon'`（具体以测试前读取到的实时状态为准，测试前先记录）。
+3. **队列清理**：用户会并发自行入队任务。测试后**只能按自己创建的任务 ID 精确删除**测试任务，严禁按文件名、时间范围或状态批量删除他人任务。操作 SQLite 用 `data/queue.db`（表 `tasks`）。
+4. **不干扰用户鼠标与焦点**：测试浏览器优先用 `browser_mode="online"`（最小化）或无头；不要抢焦点、不要移动真实鼠标、不要弹原生文件选择框。
+5. **用户素材保护**：`inbox/` 下用户投放的视频、封面、配置文件属于用户私有数据，**严禁**未经用户明确要求删除、移动、覆盖或提交到 git。
+
+## 8. Git 与提交规范
+
+- 仓库采用 `.gitignore` 白名单策略保护素材目录：`/inbox/*` 默认全部忽略，仅精确放行 `文案配置示例.yaml`、`公共配置示例.yaml` 以及 `inbox/2026-12-25/` 下已改名的 `sample_*` 测试素材。
+- 用户后续往 `inbox/` 任意位置（包括 `2026-12-25/`）添加的文件都会被忽略；如果用户明确要求提交某个新素材，先在 `.gitignore` 加精确单文件白名单，不要整目录放开。
+- `/data/` 绝对不入库（含登录 Cookie、SQLite 历史记录与后台截图）；`__pycache__/` 等构建缓存不入库。
+- 提交前务必运行 `git status --short` 与 `git diff --cached --name-only` 逐一核对暂存文件清单，确认没有任何用户素材或 `data/` 文件混入；推荐使用显式文件列表 `git add <file...>`。
+- 不修改用户全局 git config，不擅自 `git push` 到远程。

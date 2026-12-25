@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频发布工作台</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111b2e; --panel2: #17243b; --border: #24344f;
+    --text: #e5edf8; --muted: #8fa3bf; --accent: #38bdf8;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6; --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px; padding: 5px 11px; font-size: 12px; transition: .15s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+  button.primary:hover { background: #0369a1; color: #fff; }
+  button.danger { border-color: #7f1d1d; color: #fca5a5; }
+  button.danger:hover { border-color: var(--red); color: #fff; background: rgba(239,68,68,.15); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input[type=text], input[type=number], textarea, select {
+    background: #0d1626; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; width: 100%; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 48px; }
+  label { color: var(--muted); font-size: 12px; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .topbar h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .5px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; background: var(--panel2); border: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.green { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.6); }
+  .dot.red { background: var(--red); }
+  .dot.amber { background: var(--amber); }
+  .sep { width: 1px; height: 22px; background: var(--border); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .accounts-bar { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: #0e1728; border-bottom: 1px solid var(--border); }
+  .acc-card { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+  .plat-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: #7dd3fc; }
+  .plat-tag.douyin { background: rgba(244,63,94,.16); color: #fda4af; }
+  .plat-tag.bilibili { background: rgba(56,189,248,.18); color: #7dd3fc; }
+
+  .layout { display: grid; grid-template-columns: minmax(330px, 380px) minmax(380px, 1fr) minmax(340px, 460px); gap: 12px; padding: 12px 18px 18px; align-items: start; }
+  @media (max-width: 1350px) { .layout { grid-template-columns: 1fr 1fr; } .col-right { grid-column: span 2; } }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .col-right { grid-column: auto; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .panel-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); font-weight: 600; }
+  .panel-bd { padding: 12px; }
+
+  .asset-card { border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin-bottom: 10px; padding: 10px; }
+  .asset-top { display: flex; gap: 10px; margin-bottom: 8px; }
+  .asset-thumb { width: 112px; height: 74px; object-fit: cover; border-radius: 6px; background: #0b1220; border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+  .asset-thumb-placeholder { width: 112px; height: 74px; border-radius: 6px; background: #0b1220; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; cursor: pointer; flex-shrink: 0; text-align: center; padding: 4px; }
+  .cover-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .cover-mini { width: 74px; cursor: pointer; text-align: center; }
+  .cover-mini img { width: 74px; height: 56px; object-fit: contain; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; display: block; }
+  .cover-mini:hover img { border-color: var(--accent); }
+  .cover-mini span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; word-break: break-all; }
+  .field { margin-bottom: 6px; }
+  .field label { display: block; margin-bottom: 3px; }
+  details.plat-ov { margin-top: 6px; }
+  details.plat-ov summary { cursor: pointer; color: var(--muted); font-size: 11px; }
+  .plat-ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .warn { color: var(--amber); font-size: 11px; margin-top: 3px; }
+
+  .stat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { cursor: pointer; padding: 4px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: 12px; }
+  .chip.active { border-color: var(--accent); color: var(--accent); }
+
+  .task-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: var(--panel2); }
+  .task-card.running { border-color: rgba(56,189,248,.55); }
+  .st-pill { font-size: 11px; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
+  .st-pending { background: rgba(245,158,11,.16); color: #fbbf24; }
+  .st-running { background: rgba(56,189,248,.18); color: #38bdf8; }
+  .st-success { background: rgba(34,197,94,.16); color: #4ade80; }
+  .st-failed { background: rgba(239,68,68,.18); color: #f87171; }
+  .st-canceled { background: rgba(143,163,191,.18); color: #cbd5e1; }
+  .progress-track { height: 6px; background: #0b1220; border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); width: 0%; transition: width .3s; }
+
+  .live-screen-wrap { background: #060a13; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; position: relative; }
+  .live-screen-wrap.has-img { cursor: zoom-in; }
+  .live-screen-wrap.has-img:hover { border-color: var(--accent); }
+  .live-screen-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .live-placeholder { color: var(--muted); padding: 24px; text-align: center; line-height: 1.7; }
+  /* 实时面板原地放大：铺满视口但四周留边，不进入浏览器全屏 */
+  .panel.live-maximized { position: fixed; inset: 14px; z-index: 95; margin: 0; display: flex; flex-direction: column; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 20px 50px rgba(0,0,0,.6); }
+  .panel.live-maximized .panel-hd { flex-shrink: 0; }
+  .panel.live-maximized .panel-bd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .panel.live-maximized .live-screen-wrap { flex: 1; min-height: 0; aspect-ratio: auto; }
+  .panel.live-maximized #liveCaption { flex-shrink: 0; }
+
+  .log-box { height: 260px; overflow-y: auto; background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; line-height: 1.55; }
+  .log-line { white-space: pre-wrap; word-break: break-all; color: #b8c7dd; }
+  .log-line.error { color: #f87171; }
+  .log-line.success { color: #4ade80; }
+  .log-line.warn { color: #fbbf24; }
+  .log-time { color: #52657f; margin-right: 6px; }
+
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
+  .modal-mask.show { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 1000px; width: 100%; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; }
+  .modal-hd { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  #modalBody { overflow: auto; }
+  .preview-stage { flex: 0 0 auto; background: #060a13; display: flex; justify-content: center; align-items: center; padding: 10px; max-height: 70vh; overflow: auto; }
+  .preview-stage img { max-width: 100%; max-height: 66vh; object-fit: contain; display: block; }
+  .preview-info { flex-shrink: 0; }
+  /* 弹窗放大：铺满整个屏幕但留一圈边距（非 F11 全屏） */
+  .modal-mask.maximized { padding: 14px; background: rgba(0,0,0,.62); }
+  .modal-mask.maximized .modal { max-width: none; width: 100%; height: 100%; max-height: none; overflow: hidden; }
+  .modal-mask.maximized #modalBody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+  .modal-mask.maximized .preview-stage { flex: 1 1 0; min-height: 0; max-height: none; }
+  .modal-mask.maximized .preview-stage img { max-height: 100%; max-width: 100%; }
+  .modal-mask.maximized .modal video { max-height: calc(100vh - 280px); }
+  .modal video { width: 100%; max-height: 56vh; background: #000; display: block; }
+  .modal img.full-shot { width: 100%; display: block; background: #000; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; }
+  .toast { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast-item { background: #1e293b; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 8px; max-width: 380px; box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>视频发布工作台</h1>
+  <span class="badge" id="workerBadge"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
+  <div class="sep"></div>
+  <button class="primary" onclick="startWorker('daemon')">启动守护队列</button>
+  <button onclick="startWorker('once')">跑一轮当前任务</button>
+  <button class="danger" id="btnStopWorker" onclick="stopWorker()" disabled>停止 Worker</button>
+  <div class="sep"></div>
+  <label class="row" style="gap:4px">执行模式
+    <select id="workerDryRun" style="width:auto" onchange="saveWorkerOpts()">
+      <option value="">跟随每个任务设置</option>
+      <option value="true">强制演练 dry-run（不真发）</option>
+      <option value="false">强制正式发表</option>
+    </select>
+  </label>
+  <label class="row" style="gap:4px">窗口模式
+    <select id="workerBrowserMode" style="width:auto" onchange="saveWorkerOpts()">
+      <option value="dev">开发（最大化显示）</option>
+      <option value="online">线上（自动最小化）</option>
+    </select>
+  </label>
+  <label class="row" style="gap:4px">并发 <input type="number" id="workerCount" value="1" min="1" max="8" style="width:56px" onchange="saveWorkerOpts()"></label>
+  <div style="flex:1"></div>
+  <span class="small muted" id="sseStatus">SSE 连接中...</span>
+</div>
+
+<div class="accounts-bar" id="accountsBar">
+  <span class="muted small">账号登录态：</span>
+</div>
+
+<div class="layout">
+  <!-- 左栏：素材库 -->
+  <div class="col-left">
+    <div class="panel">
+      <div class="panel-hd">
+        <span>本地素材库（视频 / 封面预览）</span>
+        <label class="row" style="font-weight:normal"><input type="file" id="uploadInput" multiple accept="video/*,image/*,.yaml,.yml,.json" style="display:none" onchange="uploadFiles(this)"><button onclick="document.getElementById('uploadInput').click()">上传到 inbox</button></label>
+      </div>
+      <div class="panel-bd">
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1">
+          <button class="primary" onclick="scanAssets()">扫描预览</button>
+        </div>
+        <div class="row" style="margin-bottom:10px; justify-content:space-between">
+          <label class="row" title="默认开启；多级配置继承：全局 defaults → 上级 common.yaml/公共配置.yaml → 本目录公共配置 → 视频同名 yaml"><input type="checkbox" id="scanRecursive" checked> 递归子目录</label>
+          <div class="row">
+            <button onclick="toggleSelectAll(true)">全选</button>
+            <button onclick="toggleSelectAll(false)">全不选</button>
+          </div>
+        </div>
+        <div id="assetList"><div class="muted small">点击“扫描预览”加载素材（自动配对同名封面与 YAML 文案）。</div></div>
+      </div>
+      <div id="assetBulkFooter" style="padding:10px 12px; border-top:1px solid var(--border); background:var(--panel)" class="panel-bd">
+        <div class="row" style="margin-bottom:8px" id="bulkPlatforms"></div>
+        <details class="plat-ov" style="margin-bottom:8px">
+          <summary style="font-size:12px">创作声明 / 版权设置（作为批量默认，卡片内可单独覆盖）</summary>
+          <div class="plat-ov-grid">
+            <div><label>抖音自主声明</label><input type="text" id="bulkDyDecl" list="dlDyDecl" placeholder="默认不设置（留空不改动）"></div>
+            <div><label>B站创作声明</label><input type="text" id="bulkBiDecl" list="dlBiDecl" placeholder="默认：内容无需标注"></div>
+            <div><label>B站版权类型</label>
+              <select id="bulkBiCopyright">
+                <option value="">跟随 YAML / 默认</option>
+                <option value="1">原创</option>
+                <option value="2">转载</option>
+              </select>
+            </div>
+            <div><label>B站转载来源</label><input type="text" id="bulkBiSource" placeholder="选转载时填来源 URL"></div>
+          </div>
+        </details>
+        <div class="row" style="justify-content:space-between">
+          <label class="row"><input type="checkbox" id="bulkDryRun" checked> 演练模式（只填不点发布）</label>
+          <label class="row" title="勾选时跳过同平台下仍在队列中或已成功执行过的同视频任务"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
+          <button class="primary" onclick="enqueueSelected()">批量加入队列</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中栏：任务队列 -->
+  <div class="col-mid">
+    <div class="panel">
+      <div class="panel-hd">
+        <span>任务队列监控</span>
+        <div class="row">
+          <button onclick="retryAllFailed()">重试全部失败</button>
+          <button onclick="loadState()">刷新</button>
+        </div>
+      </div>
+      <div class="panel-bd">
+        <div class="stat-chips" id="statChips" style="margin-bottom:10px"></div>
+        <div id="taskList"><div class="muted small">暂无任务</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右栏：实时画面与日志 -->
+  <div class="col-right">
+    <div class="panel" id="livePanel">
+      <div class="panel-hd">
+        <span>实时执行画面</span>
+        <div class="row">
+          <span class="badge" id="liveStreamBadge" style="display:none;color:#4ade80">● 实时视频流</span>
+          <select id="liveSrcMode" style="width:auto" onchange="onLiveSrcMode(this.value)" title="实时视频流：连续画面流式传输（非截图）；步骤截图：关键节点静态截图">
+            <option value="stream">实时视频流</option>
+            <option value="shot">步骤截图</option>
+          </select>
+          <select id="liveQuality" style="width:auto" onchange="onLiveQuality(this.value)" title="视频流画质：超清无损 PNG 为原生全像素无损画面，清晰度等同甚至高于截图">
+            <option value="png">超清无损（同截图）</option>
+            <option value="hd">高清流畅（JPEG92）</option>
+            <option value="sd">省流模式</option>
+          </select>
+          <label class="row small"><input type="checkbox" id="liveAuto" checked> 自动跟随</label>
+          <select id="liveTaskSelect" style="width:auto" onchange="onLiveSelect(this.value)"><option value="">暂无运行中任务</option></select>
+          <button onclick="previewLive()" id="btnLivePreview" title="在弹窗中预览实时画面（实时流模式下预览视频流）">预览</button>
+          <button onclick="toggleLiveMax()" id="btnLiveMax" title="放大到铺满屏幕（四周留边，非全屏）">放大</button>
+        </div>
+      </div>
+      <div class="panel-bd">
+        <div class="live-screen-wrap" id="liveScreenWrap" onclick="previewLive()" title="点击弹窗预览实时画面">
+          <div class="live-placeholder" id="livePlaceholder">当前没有执行中的实时画面。<br>Worker 执行任务时默认以实时视频流展示完整操作过程（最小化窗口也可用），空闲时显示最近截图。</div>
+          <img id="liveImg" data-mode="shot" style="display:none" alt="实时画面" onerror="onLiveMainImgError()">
+        </div>
+        <div class="small muted" id="liveCaption" style="margin-top:6px">提示：默认实时视频流；点击画面可弹窗预览，点右上角“放大”可铺满屏幕（非全屏）。</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <span>实时日志流</span>
+        <div class="row">
+          <label class="row small"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
+          <button onclick="clearLogs()">清空</button>
+        </div>
+      </div>
+      <div class="panel-bd">
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 预览弹窗 -->
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hd">
+      <b id="modalTitle">预览</b>
+      <div class="row" style="flex-wrap:nowrap">
+        <button onclick="toggleModalMax()" id="btnModalMax">放大</button>
+        <button onclick="closeModal()">关闭 (Esc)</button>
+      </div>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<datalist id="dlDyDecl">
+  <option value="无需添加自主声明"></option>
+  <option value="内容由AI生成"></option>
+  <option value="内容为个人观点或见解"></option>
+  <option value="内容为转载信息"></option>
+  <option value="内容含营销推广信息"></option>
+  <option value="虚构演绎，仅供娱乐"></option>
+</datalist>
+<datalist id="dlBiDecl">
+  <option value="内容无需标注"></option>
+  <option value="含AI生成内容"></option>
+  <option value="含虚构演绎内容"></option>
+  <option value="内容含营销信息"></option>
+  <option value="个人观点，仅供参考"></option>
+  <option value="内容为转载"></option>
+</datalist>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+let appState = { tasks: [], counts: {}, worker: { running: false }, accounts: [], plugins: [], inbox_dir: '', default_platforms: [] };
+let assets = [];
+let selected = new Set();
+let liveTaskId = null;
+let liveCurrentPath = '';
+let liveCurrentCaption = '';
+let liveModalOpen = false;
+let liveSrcMode = localStorage.getItem('liveSrcMode') || 'stream';
+let liveQuality = localStorage.getItem('liveQuality') || 'png';
+let liveStreams = {};
+let liveStreamTaskId = null;
+let modalStreamTaskId = null;
+let filterStatus = '';
+let stateTimer = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mediaUrl = p => '/api/media?path=' + encodeURIComponent(p);
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-item';
+  el.textContent = msg;
+  $('toastBox').appendChild(el);
+  setTimeout(() => el.remove(), 5500);
+}
+
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let detail = r.statusText;
+    try { const j = await r.json(); detail = j.detail || JSON.stringify(j); } catch (e) {}
+    throw new Error(detail);
+  }
+  return r.json();
+}
+
+async function loadState() {
+  try {
+    appState = await api('/api/state');
+    liveStreams = Object.assign({}, appState.live_streams || {});
+    renderWorker();
+    renderAccounts();
+    renderStatChips();
+    renderTasks();
+    renderBulkPlatforms();
+    syncLiveStream();
+    if (!$('scanDir').value) $('scanDir').value = appState.inbox_dir;
+    if (!$('scanDir').dataset.inited) { $('scanDir').dataset.inited = '1'; $('scanRecursive').checked = appState.scan_recursive !== false; scanAssets(); }
+  } catch (e) {
+    toast('加载状态失败: ' + e.message);
+  }
+}
+
+function scheduleLoadState() {
+  clearTimeout(stateTimer);
+  stateTimer = setTimeout(loadState, 350);
+}
+
+function renderWorker() {
+  const running = !!appState.worker.running;
+  $('workerDot').className = 'dot ' + (running ? 'green' : '');
+  $('workerText').textContent = running ? 'Worker 运行中' : 'Worker 已停止';
+  $('btnStopWorker').disabled = !running;
+  if (document.activeElement !== $('workerDryRun')) {
+    const d = appState.worker.opts?.dry_run_override;
+    $('workerDryRun').value = d === true ? 'true' : d === false ? 'false' : '';
+  }
+  if (document.activeElement !== $('workerBrowserMode') && appState.worker.opts?.browser_mode) {
+    $('workerBrowserMode').value = appState.worker.opts.browser_mode;
+  }
+  if (document.activeElement !== $('workerCount') && appState.worker.opts?.workers) {
+    $('workerCount').value = appState.worker.opts.workers;
+  }
+}
+
+function renderAccounts() {
+  const bar = $('accountsBar');
+  let html = '<span class="muted small" style="align-self:center">账号登录态：</span>';
+  for (const a of appState.accounts) {
+    const busy = a.logging_in || (a.checking && a.logged_in === null);
+    const dotCls = busy ? 'amber' : (a.logged_in === true ? 'green' : a.logged_in === false ? 'red' : (a.checking ? 'amber' : ''));
+    let statusTxt = a.logging_in ? '扫码窗口已打开...' : (a.logged_in === true ? '已登录' : a.logged_in === false ? '未登录/已失效' : (a.checking ? '检测中...' : '未检测'));
+    if (!a.logging_in && a.logged_in !== null && a.checking) statusTxt += '（复检中）';
+    const syncTxt = a.checked_at ? `<span class="muted small" style="font-size:10.5px" title="最近一次同步时间">· ${fmtTime(a.checked_at)}</span>` : '';
+    html += `<div class="acc-card">
+      <span class="plat-tag ${esc(a.platform)}">${esc(a.platform)}</span>
+      <b>${esc(a.name)}</b>
+      <span class="small muted"><span class="dot ${dotCls}"></span> ${statusTxt} ${syncTxt}</span>
+      <button onclick="loginAccount('${esc(a.name)}')" ${a.logging_in ? 'disabled' : ''}>扫码登录</button>
+    </div>`;
+  }
+  html += `<button onclick="checkAccounts()">检测全部登录态</button>`;
+  bar.innerHTML = html;
+}
+
+async function loginAccount(name) {
+  try {
+    const r = await api(`/api/accounts/${encodeURIComponent(name)}/login`, 'POST');
+    toast(r.message);
+    loadState();
+  } catch (e) { toast('启动登录失败: ' + e.message); }
+}
+
+async function checkAccounts() {
+  try { const r = await api('/api/accounts/check', 'POST'); toast(r.message); scheduleLoadState(); }
+  catch (e) { toast(e.message); }
+}
+
+async function startWorker(mode) {
+  try {
+    const dVal = $('workerDryRun').value;
+    const dryOverride = dVal === 'true' ? true : dVal === 'false' ? false : null;
+    await api('/api/worker/start', 'POST', {
+      mode,
+      workers: parseInt($('workerCount').value || '1', 10),
+      headless: false,
+      browser_mode: $('workerBrowserMode').value || 'dev',
+      dry_run_override: dryOverride,
+      hold_seconds: 0
+    });
+    toast(mode === 'once' ? '已开始跑一轮任务' : '守护 Worker 已启动');
+    loadState();
+  } catch (e) { toast('启动失败: ' + e.message); }
+}
+
+async function saveWorkerOpts() {
+  if (!appState.worker.running) return;
+  const dVal = $('workerDryRun').value;
+  try {
+    await api('/api/worker/start', 'POST', {
+      mode: 'daemon',
+      workers: parseInt($('workerCount').value || '1', 10),
+      headless: false,
+      browser_mode: $('workerBrowserMode').value || 'dev',
+      dry_run_override: dVal === 'true' ? true : dVal === 'false' ? false : null
+    });
+  } catch (e) { /* 已在运行时仅本地保存，下次启动生效 */ }
+}
+
+async function stopWorker() {
+  try { const r = await api('/api/worker/stop', 'POST'); toast(r.ok ? '已发送停止指令' : 'Worker 未在运行'); loadState(); }
+  catch (e) { toast(e.message); }
+}
+
+function renderBulkPlatforms() {
+  const el = $('bulkPlatforms');
+  const existing = new Set([...el.querySelectorAll('input[type=checkbox]')].map(i => i.value));
+  const isFirst = existing.size === 0;
+  el.innerHTML = '<span class="muted small">目标平台:</span> ' + appState.plugins.map(p => {
+    const checked = isFirst ? appState.default_platforms.includes(p.name) : existing.has(p.name);
+    return `<label class="row" style="gap:3px"><input type="checkbox" value="${esc(p.name)}" ${checked ? 'checked' : ''}> ${esc(p.name)}</label>`;
+  }).join('');
+}
+
+async function scanAssets() {
+  const dir = $('scanDir').value.trim();
+  const rec = $('scanRecursive').checked;
+  try {
+    const r = await api(`/api/scan?dir=${encodeURIComponent(dir)}&recursive=${rec}`);
+    assets = r.items;
+    selected = new Set(assets.map(a => a.video_path));
+    renderAssets();
+  } catch (e) { toast('扫描失败: ' + e.message); }
+}
+
+function toggleSelectAll(v) {
+  selected = v ? new Set(assets.map(a => a.video_path)) : new Set();
+  document.querySelectorAll('.asset-check').forEach(c => c.checked = v);
+}
+
+async function uploadFiles(input) {
+  const files = Array.from(input.files || []);
+  for (const f of files) {
+    toast(`正在上传 ${f.name} ...`);
+    const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(`上传 ${f.name} 失败: ${j.detail || r.statusText}`); }
+  }
+  input.value = '';
+  scanAssets();
+}
+
+function renderAssets() {
+  const box = $('assetList');
+  if (!assets.length) {
+    box.innerHTML = '<div class="muted small">该目录下未找到视频文件。可把视频和封面拖入上方“上传到 inbox”，或换一个目录扫描。</div>';
+    return;
+  }
+  const plats = appState.plugins.map(p => p.name);
+  box.innerHTML = assets.map((a, i) => {
+    const thumb = a.cover_url
+      ? `<img class="asset-thumb" src="${a.cover_url}" onclick="previewCoverByIdx(${i}, 0)" title="点击预览封面大图">`
+      : `<div class="asset-thumb-placeholder" onclick="previewAsset(${i})">无封面<br>点击预览视频</div>`;
+    const covers = a.cover_previews && a.cover_previews.length ? a.cover_previews : (a.cover_url ? [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }] : []);
+    const coverStrip = covers.length
+      ? `<div class="small muted">封面预览（点击看大图）：</div><div class="cover-strip">${covers.map((c, ci) =>
+          `<div class="cover-mini" onclick="previewCoverByIdx(${i}, ${ci})" title="${esc(c.path)}"><img src="${c.url}" loading="lazy" alt="${esc(c.label)}"><span>${esc(c.label)}</span></div>`
+        ).join('')}</div>`
+      : `<div class="small muted" style="margin:6px 0">封面预览：无封面（将使用平台自动截帧）</div>`;
+    const platChecks = plats.map(p => {
+      const on = appState.default_platforms.length ? appState.default_platforms.includes(p) : true;
+      return `<label class="row small" style="gap:2px"><input type="checkbox" class="p-${esc(p)}" ${on ? 'checked' : ''}> ${esc(p)}</label>`;
+    }).join('');
+    const yDy = (a.meta && a.meta.platforms && a.meta.platforms.douyin) || {};
+    const yBi = (a.meta && a.meta.platforms && a.meta.platforms.bilibili) || {};
+    const yBiCr = String(yBi.copyright || '1');
+    const warns = a.warnings.length ? `<div class="warn">${a.warnings.map(esc).join('；')}</div>` : '';
+    return `<div class="asset-card" data-idx="${i}">
+      <div class="asset-top">
+        ${thumb}
+        <div style="flex:1;min-width:0">
+          <div class="row" style="justify-content:space-between">
+            <label class="row" style="color:var(--text);font-weight:600"><input type="checkbox" class="asset-check" checked onchange="onAssetCheck('${esc(a.video_path)}', this.checked)"> 选择</label>
+            <button onclick="previewAsset(${i})">预览视频</button>
+          </div>
+          <div class="small muted" style="word-break:break-all;margin-top:4px" title="${esc(a.video_path)}">${esc(a.display_name || a.video_name)}</div>
+          <div class="small muted">封面: ${a.cover_name ? esc(a.cover_name) : '无（平台自动截帧）'}</div>
+          ${a.meta_sources && a.meta_sources.length ? `<div class="small muted" style="font-size:11px" title="按优先级从低到高依次合并">配置继承: ${esc(a.meta_sources.join(' → '))}</div>` : ''}
+          ${warns}
+        </div>
+      </div>
+      ${coverStrip}
+      <div class="field"><label>默认标题</label><input type="text" class="f-title" value="${esc(a.title)}"></div>
+      <div class="field"><label>标签（逗号分隔，不带 #）</label><input type="text" class="f-tags" value="${esc((a.tags || []).join(', '))}"></div>
+      <div class="field"><label>简介</label><textarea class="f-desc">${esc(a.description)}</textarea></div>
+      <div class="row" style="justify-content:space-between">
+        <div class="row">平台: ${platChecks}</div>
+        <button class="primary" onclick="enqueueOne(${i})">单独入队</button>
+      </div>
+      <details class="plat-ov">
+        <summary>按平台覆盖（标题/话题/分区/创作声明/版权）</summary>
+        <div class="plat-ov-grid">
+          <div><label>抖音专属标题</label><input type="text" class="ov-douyin-title" placeholder="留空用默认标题"></div>
+          <div><label>抖音专属话题（逗号分隔）</label><input type="text" class="ov-douyin-tags" placeholder="留空追加默认"></div>
+          <div><label>B站专属标题</label><input type="text" class="ov-bilibili-title" placeholder="≤80字"></div>
+          <div><label>B站分区（如：日常）</label><input type="text" class="ov-bilibili-category" placeholder="留空用自动推荐"></div>
+          <div><label>抖音自主声明</label><input type="text" class="ov-douyin-declaration" list="dlDyDecl" placeholder="${esc(yDy.declaration || '默认不设置（留空不改动）')}"></div>
+          <div><label>B站创作声明</label><input type="text" class="ov-bilibili-declaration" list="dlBiDecl" placeholder="${esc(yBi.declaration || '默认：内容无需标注')}"></div>
+          <div><label>B站版权类型</label>
+            <select class="ov-bilibili-copyright">
+              <option value="" ${yBi.copyright ? '' : 'selected'}>留空（批量默认/跟随配置）</option>
+              <option value="1" ${yBiCr === '1' ? 'selected' : ''}>原创</option>
+              <option value="2" ${yBiCr === '2' ? 'selected' : ''}>转载</option>
+            </select>
+          </div>
+          <div><label>B站转载来源</label><input type="text" class="ov-bilibili-source" value="${esc(yBi.source || '')}" placeholder="选转载时填来源 URL"></div>
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+}
+
+function onAssetCheck(vp, checked) {
+  if (checked) selected.add(vp); else selected.delete(vp);
+}
+
+function collectAssetPayload(i, cardEl) {
+  const a = assets[i];
+  const tags = (cardEl.querySelector('.f-tags').value || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const platforms = appState.plugins.map(p => p.name).filter(p => cardEl.querySelector('.p-' + CSS.escape(p))?.checked);
+  const po = {};
+  const dyT = cardEl.querySelector('.ov-douyin-title').value.trim();
+  const dyTags = cardEl.querySelector('.ov-douyin-tags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const dyDecl = cardEl.querySelector('.ov-douyin-declaration').value.trim() || ($('bulkDyDecl') ? $('bulkDyDecl').value.trim() : '');
+  const biDecl = cardEl.querySelector('.ov-bilibili-declaration').value.trim() || ($('bulkBiDecl') ? $('bulkBiDecl').value.trim() : '');
+  const biCr = cardEl.querySelector('.ov-bilibili-copyright').value || ($('bulkBiCopyright') ? $('bulkBiCopyright').value : '');
+  const biSrc = cardEl.querySelector('.ov-bilibili-source').value.trim() || ($('bulkBiSource') ? $('bulkBiSource').value.trim() : '');
+  const dyObj = {};
+  if (dyT) dyObj.title = dyT;
+  if (dyTags.length) dyObj.tags = dyTags;
+  if (dyDecl) dyObj.declaration = dyDecl;
+  if (Object.keys(dyObj).length) po.douyin = dyObj;
+  const bT = cardEl.querySelector('.ov-bilibili-title').value.trim();
+  const bCat = cardEl.querySelector('.ov-bilibili-category').value.trim();
+  const biObj = {};
+  if (bT) biObj.title = bT;
+  if (bCat) biObj.category = bCat;
+  if (biDecl) biObj.declaration = biDecl;
+  if (biCr) biObj.copyright = parseInt(biCr, 10);
+  if (biSrc) biObj.source = biSrc;
+  if (Object.keys(biObj).length) po.bilibili = biObj;
+  const extra = Object.assign({}, a.meta || {});
+  ['title', 'description', 'tags', 'cover'].forEach(k => delete extra[k]);
+  return {
+    video_path: a.video_path,
+    cover_path: a.cover_path,
+    title: cardEl.querySelector('.f-title').value.trim() || a.stem,
+    description: cardEl.querySelector('.f-desc').value,
+    tags,
+    extra,
+    platforms,
+    platform_overrides: po,
+  };
+}
+
+async function submitEnqueue(items, dryRun) {
+  for (const it of items) it.dry_run = dryRun;
+  const dedup = $('bulkDedup') ? $('bulkDedup').checked : true;
+  try {
+    const r = await api('/api/enqueue', 'POST', { items, force: !dedup });
+    let msg = `成功入队 ${r.created.length} 个任务` + (dedup ? '' : '（未去重）');
+    if (r.skipped.length) msg += `\n去重跳过 ${r.skipped.length} 个`;
+    if (r.rejected.length) msg += `\n校验拒绝:\n` + r.rejected.slice(0, 5).join('\n');
+    toast(msg);
+    if (r.rejected.length) setTimeout(() => alert('部分任务未入队：\n' + r.rejected.join('\n')), 100);
+    loadState();
+  } catch (e) { toast('入队失败: ' + e.message); }
+}
+
+function enqueueSelected() {
+  const items = [];
+  document.querySelectorAll('.asset-card').forEach(card => {
+    const i = parseInt(card.dataset.idx, 10);
+    if (selected.has(assets[i].video_path)) items.push(collectAssetPayload(i, card));
+  });
+  if (!items.length) return toast('请先勾选至少一个素材');
+  submitEnqueue(items, $('bulkDryRun').checked);
+}
+
+function enqueueOne(i) {
+  const card = document.querySelector(`.asset-card[data-idx="${i}"]`);
+  submitEnqueue([collectAssetPayload(i, card)], $('bulkDryRun').checked);
+}
+
+function previewAsset(i) {
+  const a = assets[i];
+  const covers = a.cover_previews && a.cover_previews.length ? a.cover_previews : (a.cover_url ? [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }] : []);
+  const strip = covers.length
+    ? `<div style="margin-top:10px"><div class="small muted">点击封面看大图：</div><div class="cover-strip">${covers.map((c, ci) =>
+        `<div class="cover-mini" onclick="previewCoverByIdx(${i}, ${ci})"><img src="${c.url}" alt="${esc(c.label)}"><span>${esc(c.label)}</span></div>`).join('')}</div></div>`
+    : '';
+  $('modalTitle').textContent = a.video_name;
+  $('modalBody').innerHTML = `
+    <video controls autoplay src="${a.video_url}"></video>
+    <div class="panel-bd preview-info">
+      <p class="small"><b>路径：</b>${esc(a.video_path)}</p>
+      <p class="small"><b>默认识别标题：</b>${esc(a.title)}</p>
+      <p class="small"><b>标签：</b>${esc((a.tags || []).join(', '))}</p>
+      <p class="small"><b>简介：</b></p>
+      <p class="small" style="white-space:pre-wrap">${esc(a.description || '（无）')}</p>
+      ${strip}
+    </div>`;
+  openModal();
+}
+
+function previewCoverByIdx(i, ci) {
+  const a = assets[i];
+  const covers = (a.cover_previews && a.cover_previews.length) ? a.cover_previews : [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }];
+  const c = covers[ci] || covers[0];
+  if (!c) return;
+  $('modalTitle').textContent = `封面预览 · ${c.label}`;
+  $('modalBody').innerHTML = `
+    <div class="preview-stage">
+      <img src="${c.url}" alt="${esc(c.label)}" onload="const el=document.getElementById('coverDim'); if(el) el.textContent=this.naturalWidth+' × '+this.naturalHeight+' px'">
+    </div>
+    <div class="panel-bd small preview-info">
+      <p><b>尺寸：</b><span id="coverDim">读取中...</span></p>
+      <p><b>文件名：</b>${esc(c.name)}</p>
+      <p style="word-break:break-all"><b>路径：</b>${esc(c.path || '')}</p>
+    </div>`;
+  openModal();
+}
+
+function openModal() {
+  $('modalMask').classList.add('show');
+}
+
+function toggleModalMax() {
+  const m = $('modalMask');
+  const on = !m.classList.contains('maximized');
+  m.classList.toggle('maximized', on);
+  $('btnModalMax').textContent = on ? '还原' : '放大';
+}
+
+function toggleLiveMax(force) {
+  const p = $('livePanel');
+  const on = typeof force === 'boolean' ? force : !p.classList.contains('live-maximized');
+  p.classList.toggle('live-maximized', on);
+  $('btnLiveMax').textContent = on ? '还原' : '放大';
+}
+
+function previewLive() {
+  const tid = activeLiveStreamTaskId();
+  if (!tid && !liveCurrentPath) return toast('当前还没有可预览的实时画面');
+  liveModalOpen = true;
+  modalStreamTaskId = null;
+  $('modalTitle').textContent = tid ? '实时执行画面预览（视频流）' : '实时执行画面预览';
+  const src = tid ? liveStreamUrl(tid) : (mediaUrl(liveCurrentPath) + '&t=' + Date.now());
+  const tip = tid
+    ? '当前为实时视频流（浏览器原生画面帧流式传输，非截图）；点右上角“放大”可铺满屏幕（非全屏）。'
+    : '此处随任务执行自动刷新最新截图；点右上角“放大”可铺满屏幕（非全屏）。';
+  $('modalBody').innerHTML = `
+    <div class="preview-stage">
+      <img id="modalLiveImg" data-mode="${tid ? 'stream' : 'shot'}" src="${src}" alt="实时画面预览"
+           onerror="onModalStreamError(${tid || 0})">
+    </div>
+    <div class="panel-bd small preview-info">
+      <div>画面源：<span id="modalLiveDim">${tid ? '实时视频流' : '任务截图'}</span></div>
+      <div id="modalLiveCaption" style="margin-top:4px">${tid ? `实时视频流预览（任务 #${tid}，${liveQualityLabel()}）` : esc(liveCurrentCaption || '')}</div>
+      <div class="muted" style="margin-top:4px">${tip}</div>
+    </div>`;
+  if (tid) modalStreamTaskId = tid;
+  openModal();
+}
+
+function closeModal() {
+  liveModalOpen = false;
+  modalStreamTaskId = null;
+  $('modalBody').innerHTML = '';
+  $('modalMask').classList.remove('show', 'maximized');
+  $('btnModalMax').textContent = '放大';
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('modalMask').classList.contains('show')) closeModal();
+  else if ($('livePanel').classList.contains('live-maximized')) toggleLiveMax(false);
+});
+
+function renderStatChips() {
+  const c = appState.counts || {};
+  const defs = [['', '全部', (c.pending||0)+(c.running||0)+(c.success||0)+(c.failed||0)+(c.canceled||0)],
+    ['pending', '等待中', c.pending||0], ['running', '执行中', c.running||0], ['success', '成功', c.success||0], ['failed', '失败', c.failed||0], ['canceled', '已取消', c.canceled||0]];
+  $('statChips').innerHTML = defs.map(([k, label, n]) =>
+    `<div class="chip ${filterStatus === k ? 'active' : ''}" onclick="setFilter('${k}')">${label} ${n}</div>`).join('');
+}
+
+function setFilter(s) { filterStatus = s; renderStatChips(); renderTasks(); }
+
+function fmtTime(ts) { if (!ts) return '-'; const d = new Date(ts * 1000); return d.toTimeString().slice(0, 8); }
+
+function renderTasks() {
+  let list = appState.tasks || [];
+  if (filterStatus) list = list.filter(t => t.status === filterStatus);
+  if (!list.length) { $('taskList').innerHTML = '<div class="muted small">当前筛选下暂无任务</div>'; return; }
+  $('taskList').innerHTML = list.map(t => {
+    const pct = t.status === 'success' ? 100 : (t.progress || 0);
+    const modeTag = t.dry_run ? '<span class="badge" style="color:#fbbf24">演练 DRY</span>' : '<span class="badge" style="color:#4ade80">正式</span>';
+    return `<div class="task-card ${t.status}" data-task-row="${t.id}">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <b>#${t.id}</b>
+          <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span>
+          <span class="muted small">${esc(t.account)}</span>
+          ${modeTag}
+        </div>
+        <span class="st-pill st-${t.status}">${t.status}</span>
+      </div>
+      <div style="margin:6px 0;font-weight:600">${esc(t.title)}</div>
+      <div class="progress-track"><div class="progress-bar" data-role="bar" style="width:${pct}%"></div></div>
+      <div class="small muted" data-role="step">步骤: ${esc(t.step || '-')} | 进度: ${pct}% | 尝试 ${t.attempts}/${t.max_attempts} | 创建 ${fmtTime(t.created_at)}</div>
+      ${t.error ? `<div class="small" style="color:#f87171;margin-top:5px;white-space:pre-wrap">错误: ${esc(t.error)}</div>` : ''}
+      ${t.result_message ? `<div class="small" style="color:#86efac;margin-top:4px">${esc(t.result_message)}</div>` : ''}
+      <div class="row" style="margin-top:8px;justify-content:flex-end">
+        ${t.screenshot ? `<button onclick="showTaskScreenshot(${t.id})">查看结果截图</button>` : ''}
+        <button onclick="showTaskLive(${t.id})">设为实时画面</button>
+        ${t.status === 'pending' ? `<button class="danger" onclick="cancelTask(${t.id})">取消</button>` : ''}
+        ${['failed','canceled','success'].includes(t.status) ? `<button onclick="retryTasks([${t.id}])">重新入队</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  renderLiveOptions();
+}
+
+function renderLiveOptions() {
+  const running = (appState.tasks || []).filter(t => t.status === 'running');
+  const sel = $('liveTaskSelect');
+  const cur = liveTaskId ? String(liveTaskId) : '';
+  sel.innerHTML = running.length
+    ? running.map(t => `<option value="${t.id}" ${String(t.id) === cur ? 'selected' : ''}>#${t.id} ${esc(t.platform)}</option>`).join('')
+    : '<option value="">空闲中（显示最近画面）</option>';
+}
+
+function activeLiveStreamTaskId() {
+  if (liveSrcMode !== 'stream') return null;
+  if (liveTaskId && liveStreams[String(liveTaskId)]) return liveTaskId;
+  if ($('liveAuto').checked) {
+    for (const t of (appState.tasks || [])) {
+      if (t.status === 'running' && liveStreams[String(t.id)]) return t.id;
+    }
+  }
+  return null;
+}
+
+function liveStreamUrl(tid) {
+  return `/api/live/mjpg/${tid}?q=${encodeURIComponent(liveQuality)}&v=${Date.now()}`;
+}
+
+function liveQualityLabel() {
+  return liveQuality === 'png' ? '超清无损 PNG 原尺寸' : liveQuality === 'hd' ? '高清 JPEG92 原尺寸' : '省流画质';
+}
+
+function onLiveSrcMode(v) {
+  liveSrcMode = v === 'shot' ? 'shot' : 'stream';
+  localStorage.setItem('liveSrcMode', liveSrcMode);
+  if ($('liveQuality')) $('liveQuality').disabled = liveSrcMode === 'shot';
+  liveStreamTaskId = null;
+  if (liveSrcMode === 'shot') $('liveImg').dataset.mode = 'shot';
+  syncLiveStream();
+  if (liveSrcMode === 'shot' && liveCurrentPath) setLiveImage(liveCurrentPath, liveCurrentCaption);
+}
+
+function onLiveQuality(v) {
+  liveQuality = v || 'png';
+  localStorage.setItem('liveQuality', liveQuality);
+  liveStreamTaskId = null;
+  modalStreamTaskId = null;
+  $('liveImg').dataset.mode = 'shot';
+  if ($('modalLiveImg')) $('modalLiveImg').dataset.mode = 'shot';
+  liveCurrentCaption = '';
+  syncLiveStream();
+  toast('已切换画质：' + liveQualityLabel());
+}
+
+function syncLiveStream() {
+  const tid = activeLiveStreamTaskId();
+  const badge = $('liveStreamBadge');
+  const img = $('liveImg');
+  if (tid) {
+    $('livePlaceholder').style.display = 'none';
+    $('liveScreenWrap').classList.add('has-img');
+    img.style.display = 'block';
+    if (liveStreamTaskId !== tid || img.dataset.mode !== 'stream') {
+      img.dataset.mode = 'stream';
+      liveStreamTaskId = tid;
+      img.src = liveStreamUrl(tid);
+    }
+    badge.style.display = 'inline-flex';
+    if (!liveCurrentCaption || !liveCurrentCaption.includes('实时视频流')) {
+      liveCurrentCaption = `任务 #${tid} 实时视频流 · ${liveQualityLabel()}`;
+    }
+    $('liveCaption').textContent = liveCurrentCaption;
+  } else {
+    badge.style.display = 'none';
+    if (liveStreamTaskId !== null || img.dataset.mode === 'stream') {
+      liveStreamTaskId = null;
+      img.dataset.mode = 'shot';
+      if (liveCurrentPath) {
+        img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+        $('liveCaption').textContent = (liveCurrentCaption || '最近画面') + '（已切换为截图显示）';
+      } else {
+        img.style.display = 'none';
+        $('livePlaceholder').style.display = 'block';
+      }
+    }
+  }
+  syncModalStream(tid);
+}
+
+function syncModalStream(tid) {
+  if (!liveModalOpen || !$('modalLiveImg')) return;
+  const img = $('modalLiveImg');
+  if (tid) {
+    if (modalStreamTaskId !== tid || img.dataset.mode !== 'stream') {
+      img.dataset.mode = 'stream';
+      modalStreamTaskId = tid;
+      img.src = liveStreamUrl(tid);
+    }
+    const dim = $('modalLiveDim'); if (dim) dim.textContent = '实时视频流';
+    const cap = $('modalLiveCaption'); if (cap) cap.textContent = `实时视频流预览（任务 #${tid}，${liveQualityLabel()}）`;
+  } else {
+    modalStreamTaskId = null;
+    img.dataset.mode = 'shot';
+    if (liveCurrentPath) img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+    const dim = $('modalLiveDim'); if (dim) dim.textContent = '任务截图';
+    const cap = $('modalLiveCaption'); if (cap) cap.textContent = liveCurrentCaption || '';
+  }
+}
+
+function onLiveMainImgError() {
+  if ($('liveImg').dataset.mode !== 'stream') return;
+  const failedTid = liveStreamTaskId;
+  if (failedTid !== null) delete liveStreams[String(failedTid)];
+  liveStreamTaskId = null;
+  $('liveImg').dataset.mode = 'shot';
+  if (liveCurrentPath) {
+    $('liveImg').src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+  } else {
+    $('liveImg').style.display = 'none';
+    $('livePlaceholder').style.display = 'block';
+  }
+  $('liveStreamBadge').style.display = 'none';
+}
+
+function onModalStreamError(tid) {
+  if (tid) delete liveStreams[String(tid)];
+  modalStreamTaskId = null;
+  const img = $('modalLiveImg');
+  if (!img) return;
+  img.dataset.mode = 'shot';
+  if (liveCurrentPath) img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+  const dim = $('modalLiveDim'); if (dim) dim.textContent = '任务截图（流已结束）';
+}
+
+function onLiveSelect(val) {
+  liveTaskId = val ? parseInt(val, 10) : null;
+  const tid = activeLiveStreamTaskId();
+  if (tid) {
+    syncLiveStream();
+    return;
+  }
+  syncLiveStream();
+  if (liveTaskId) {
+    const t = (appState.tasks || []).find(x => x.id === liveTaskId);
+    if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id} 最近截图（手动切换）`);
+  }
+}
+
+function setLiveImage(path, caption) {
+  if (path) liveCurrentPath = path;
+  if (caption) liveCurrentCaption = caption;
+  const tid = activeLiveStreamTaskId();
+  if (tid) {
+    $('liveCaption').textContent = liveCurrentCaption || `任务 #${tid} 实时视频流（连续画面）`;
+    syncLiveStream();
+    return;
+  }
+  if (!liveCurrentPath) return;
+  liveStreamTaskId = null;
+  $('liveStreamBadge').style.display = 'none';
+  $('livePlaceholder').style.display = 'none';
+  $('liveScreenWrap').classList.add('has-img');
+  const img = $('liveImg');
+  img.style.display = 'block';
+  img.dataset.mode = 'shot';
+  img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+  $('liveCaption').textContent = liveCurrentCaption || '';
+  syncModalStream(null);
+}
+
+function showTaskLive(id) {
+  $('liveAuto').checked = false;
+  liveTaskId = id;
+  if (activeLiveStreamTaskId()) {
+    syncLiveStream();
+    renderLiveOptions();
+    return;
+  }
+  const t = (appState.tasks || []).find(x => x.id === id);
+  if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id}：${t.result_message || t.step || ''}`);
+  else toast('该任务还没有可预览的画面');
+  renderLiveOptions();
+}
+
+function showTaskScreenshot(id) {
+  const t = (appState.tasks || []).find(x => x.id === id);
+  if (!t) return;
+  $('modalTitle').textContent = `任务 #${t.id} 结果截图`;
+  $('modalBody').innerHTML = `
+    ${t.screenshot ? `<div class="preview-stage"><img src="${mediaUrl(t.screenshot)}&t=${Date.now()}" alt="结果截图"></div>` : '<div class="panel-bd muted">暂无截图</div>'}
+    <div class="panel-bd small preview-info">
+      <div>状态: ${esc(t.status)} | 步骤: ${esc(t.step || '')}</div>
+      ${t.result_message ? `<div style="margin-top:4px">${esc(t.result_message)}</div>` : ''}
+      ${t.result_url ? `<div style="margin-top:4px">链接: <a href="${esc(t.result_url)}" target="_blank" style="color:var(--accent)">${esc(t.result_url)}</a></div>` : ''}
+      ${t.error ? `<div style="margin-top:4px;color:#f87171;white-space:pre-wrap">错误: ${esc(t.error)}</div>` : ''}
+    </div>`;
+  openModal();
+}
+
+async function retryTasks(ids) {
+  await api('/api/tasks/retry', 'POST', { ids });
+  toast('已重新入队');
+  loadState();
+}
+async function retryAllFailed() {
+  await api('/api/tasks/retry', 'POST', { ids: [], all_failed: true });
+  toast('已将所有失败任务重新入队');
+  loadState();
+}
+async function cancelTask(id) {
+  await api('/api/tasks/cancel', 'POST', { ids: [id] });
+  loadState();
+}
+
+// ---------- 日志与 SSE ----------
+function appendLog(ev) {
+  const box = $('logBox');
+  const d = new Date(ev.ts * 1000);
+  const time = d.toTimeString().slice(0, 8);
+  const line = document.createElement('div');
+  line.className = 'log-line ' + (ev.data.level || 'info');
+  const prefix = ev.data.task_id ? `[#${ev.data.task_id}] ` : '';
+  line.innerHTML = `<span class="log-time">${time}</span>${esc(prefix + ev.data.message)}`;
+  box.appendChild(line);
+  while (box.children.length > 600) box.removeChild(box.firstChild);
+  if ($('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
+}
+function clearLogs() { $('logBox').innerHTML = ''; }
+
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.onopen = () => { $('sseStatus').textContent = '● 实时通道已连接'; $('sseStatus').style.color = '#4ade80'; };
+  es.onerror = () => { $('sseStatus').textContent = '○ 实时通道重连中...'; $('sseStatus').style.color = '#f59e0b'; };
+  es.onmessage = msg => {
+    let ev;
+    try { ev = JSON.parse(msg.data); } catch (e) { return; }
+    if (ev.type === 'hello') {
+      (ev.data.logs || []).forEach(appendLog);
+    } else if (ev.type === 'log') {
+      appendLog(ev);
+    } else if (ev.type === 'tasks_changed' || ev.type === 'task_finished') {
+      scheduleLoadState();
+    } else if (ev.type === 'account_login') {
+      const d = ev.data || {};
+      const acc = (appState.accounts || []).find(x => x.name === d.account);
+      if (acc) {
+        if (typeof d.logged_in === 'boolean') {
+          acc.logged_in = d.logged_in;
+          acc.checked_at = ev.ts;
+          acc.checking = false;
+        }
+        if (d.state === 'logging_in') acc.logging_in = true;
+        if (d.state === 'success' || d.state === 'failed') acc.logging_in = false;
+        renderAccounts();
+      }
+      scheduleLoadState();
+    } else if (ev.type === 'worker_state') {
+      scheduleLoadState();
+    } else if (ev.type === 'task_progress') {
+      const d = ev.data;
+      const card = document.querySelector(`[data-task-row="${d.id}"]`);
+      if (card) {
+        const bar = card.querySelector('[data-role="bar"]');
+        if (bar && d.progress !== null && d.progress !== undefined) bar.style.width = d.progress + '%';
+        const stepEl = card.querySelector('[data-role="step"]');
+        if (stepEl) stepEl.textContent = `步骤: ${d.step || ''}${d.progress !== null && d.progress !== undefined ? ' | 进度: ' + d.progress + '%' : ''}`;
+      }
+      if (d.screenshot && ($('liveAuto').checked || liveTaskId === d.id)) {
+        liveTaskId = d.id;
+        const cap = liveStreams[String(d.id)]
+          ? `任务 #${d.id} 实时视频流 · ${d.step || ''}`
+          : `任务 #${d.id} 实时画面 · ${d.step || ''} · 更新于 ${new Date(ev.ts * 1000).toTimeString().slice(0, 8)}`;
+        setLiveImage(d.screenshot, cap);
+      }
+      scheduleLoadState();
+    } else if (ev.type === 'live_stream') {
+      const d = ev.data || {};
+      if (d.state === 'started') {
+        liveStreams[String(d.task_id)] = d;
+        if ($('liveAuto').checked) liveTaskId = d.task_id;
+      } else if (d.state === 'stopped') {
+        delete liveStreams[String(d.task_id)];
+      }
+      syncLiveStream();
+    }
+  };
+}
+
+if ($('liveSrcMode')) $('liveSrcMode').value = liveSrcMode;
+if ($('liveQuality')) { $('liveQuality').value = liveQuality; $('liveQuality').disabled = liveSrcMode === 'shot'; }
+loadState().then(() => connectSSE());
+setInterval(() => { if (!document.hidden) loadState(); }, 15000);
+</script>
+</body>
+</html>

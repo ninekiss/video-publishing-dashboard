@@ -1,0 +1,42 @@
+# 使用方式：把本文件复制为与视频同名的 .yaml 文件（例如 my_video.mp4 对应 my_video.yaml），
+# 封面命名为 my_video.jpg/png（或在下方 cover 指定），然后运行：
+#   python -m publisher scan --enqueue
+# 多账号时通过 --platforms / --account 或修改本文件的 platforms 段控制。
+#
+# 【目录递归与公共配置继承】（默认开启递归）
+#   优先级（低 → 高）：全局 config.yaml defaults
+#     → 上级目录公共配置（common.yaml 或 公共配置.yaml）
+#     → 本目录公共配置 → 本视频专属 yaml（同名 .yaml）。
+#   模板见同目录《公共配置示例.yaml》，复制到任意层级目录改名为 common.yaml / 公共配置.yaml 即可。
+#   通用文件名自动识别：视频可统一叫 video.mp4；封面放 cover.png、cover_43.png（4:3）、
+#   cover_34.png（抖音 3:4）、cover_169.png（B站 16:9）会自动就近匹配并向上继承。
+#   标题支持 {dir}（所在目录名）、{stem}（视频名）、{n}/{nn}（目录内序号）占位符；
+#   不写 title 且视频名为 video.mp4 时，默认用所在文件夹名作为标题。
+
+title: 默认视频标题（填完整封面标题）
+description: |
+  这里是视频简介。
+  支持多行文本。
+tags: [日常, 记录生活]
+
+cover: cover.jpg   # 可选：相对本 yaml 所在目录的路径；不写则自动找同名图片
+
+# 按平台覆盖/禁用（可选）
+platforms:
+  douyin:
+    enabled: true
+    title: 抖音专属标题（超过30字自动截断）
+    tags: [抖音话题1, 抖音话题2]
+    # cover: cover_4x3.jpg       # 可选：横封面兜底图
+    # cover_43: cover_4x3.jpg    # 可选：抖音横封面 4:3（不填则用上面的 cover）
+    # cover_34: cover_3x4.jpg    # 可选：抖音竖封面 3:4（填了 cover_43 或 cover_34 即双封面上传）
+    # declaration: 内容由AI生成   # 可选：自主声明（内容由AI生成 / 内容为个人观点或见解 / 内容为转载信息 / 内容含营销推广信息 / 虚构演绎，仅供娱乐 / 无需添加自主声明）
+  bilibili:
+    enabled: true
+    title: B站专属标题（不超过80字）
+    copyright: 1        # 1 原创 / 2 转载
+    # cover: cover_16x9.jpg     # 可选：B站 16:9 个人空间封面
+    # cover_43: cover_4x3.jpg   # 可选：B站 4:3 首页推荐封面（与 16:9 分开上传）
+    # declaration: 内容无需标注   # 创作声明（内容无需标注 / 含AI生成内容 / 含虚构演绎内容 / 内容含营销信息 / 个人观点，仅供参考 / 内容为转载）
+    # category: 日常     # 可选：指定分区名称；默认沿用B站自动推荐
+    # source:           # copyright=2 时填转载来源
