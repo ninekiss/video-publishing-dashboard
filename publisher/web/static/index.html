@@ -8,97 +8,152 @@
   :root {
     --bg: #0b1220; --panel: #111b2e; --panel2: #17243b; --border: #24344f;
     --text: #e5edf8; --muted: #8fa3bf; --accent: #38bdf8;
-    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6; --purple: #a855f7;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
-  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px; padding: 5px 11px; font-size: 12px; transition: .15s; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 12px; transition: .15s; white-space: nowrap; }
   button:hover { border-color: var(--accent); color: var(--accent); }
   button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
   button.primary:hover { background: #0369a1; color: #fff; }
   button.danger { border-color: #7f1d1d; color: #fca5a5; }
   button.danger:hover { border-color: var(--red); color: #fff; background: rgba(239,68,68,.15); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.danger-solid { background: #b91c1c; border-color: #dc2626; color: #fff; }
+  button.danger-solid:hover { background: #991b1b; color: #fff; }
+  button.sm { padding: 3px 8px; font-size: 11.5px; }
+  button:disabled { opacity: .42; cursor: not-allowed; }
   input[type=text], input[type=number], textarea, select {
-    background: #0d1626; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; width: 100%; font-family: inherit;
+    background: #0d1626; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 100%; font-family: inherit;
   }
-  textarea { resize: vertical; min-height: 48px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 56px; }
   label { color: var(--muted); font-size: 12px; }
   input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; }
+
+  /* 顶栏 */
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
   .topbar h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .5px; }
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; background: var(--panel2); border: 1px solid var(--border); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex-shrink: 0; }
   .dot.green { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.6); }
   .dot.red { background: var(--red); }
   .dot.amber { background: var(--amber); }
   .sep { width: 1px; height: 22px; background: var(--border); }
-  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .safety-switch { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .safety-switch button { border: none; border-radius: 0; padding: 6px 12px; font-weight: 600; background: var(--panel2); color: var(--muted); }
+  .safety-switch button.active-safe { background: rgba(34,197,94,.2); color: #4ade80; box-shadow: inset 0 0 0 1px rgba(34,197,94,.5); }
+  .safety-switch button.active-live { background: rgba(239,68,68,.25); color: #fca5a5; box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
+  .hot-hint { font-size: 11px; color: #4ade80; min-width: 0; }
 
-  .accounts-bar { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: #0e1728; border-bottom: 1px solid var(--border); }
-  .acc-card { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
-  .plat-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: #7dd3fc; }
+  /* 账号条 */
+  .accounts-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 16px; background: #0e1728; border-bottom: 1px solid var(--border); }
+  .acc-card { display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+  .plat-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: #7dd3fc; white-space: nowrap; }
   .plat-tag.douyin { background: rgba(244,63,94,.16); color: #fda4af; }
   .plat-tag.bilibili { background: rgba(56,189,248,.18); color: #7dd3fc; }
 
-  .layout { display: grid; grid-template-columns: minmax(330px, 380px) minmax(380px, 1fr) minmax(340px, 460px); gap: 12px; padding: 12px 18px 18px; align-items: start; }
-  @media (max-width: 1350px) { .layout { grid-template-columns: 1fr 1fr; } .col-right { grid-column: span 2; } }
+  /* 三栏布局与拖拽把手 */
+  .layout { display: grid; grid-template-columns: var(--col-left, 390px) 10px minmax(380px, 1fr) 10px var(--col-right, 430px); gap: 0; padding: 10px 14px 16px; align-items: start; }
+  .col-mid { min-width: 0; }
+  .col-resizer { height: 100%; min-height: 600px; cursor: col-resize; position: relative; }
+  .col-resizer::after { content: ''; position: absolute; left: 4px; top: 40px; bottom: 40px; width: 2px; background: var(--border); border-radius: 2px; transition: .15s; }
+  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
+  @media (max-width: 1350px) {
+    .layout { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .col-resizer { display: none; }
+    .col-right { grid-column: span 2; }
+  }
   @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .col-right { grid-column: auto; } }
 
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
-  .panel-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); font-weight: 600; }
-  .panel-bd { padding: 12px; }
+  .panel-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); font-weight: 600; flex-wrap: wrap; }
+  .panel-bd { padding: 10px 12px; }
 
-  .asset-card { border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin-bottom: 10px; padding: 10px; }
-  .asset-top { display: flex; gap: 10px; margin-bottom: 8px; }
-  .asset-thumb { width: 112px; height: 74px; object-fit: cover; border-radius: 6px; background: #0b1220; border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
-  .asset-thumb-placeholder { width: 112px; height: 74px; border-radius: 6px; background: #0b1220; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; cursor: pointer; flex-shrink: 0; text-align: center; padding: 4px; }
-  .cover-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-  .cover-mini { width: 74px; cursor: pointer; text-align: center; }
-  .cover-mini img { width: 74px; height: 56px; object-fit: contain; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; display: block; }
-  .cover-mini:hover img { border-color: var(--accent); }
-  .cover-mini span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; word-break: break-all; }
-  .field { margin-bottom: 6px; }
+  /* 素材紧凑列表 */
+  .asset-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin-bottom: 6px; cursor: pointer; transition: .12s; }
+  .asset-row:hover { border-color: #3b5580; }
+  .asset-row.active { border-color: var(--accent); background: rgba(56,189,248,.08); }
+  .asset-row.drag-over { border-color: var(--accent); border-style: dashed; }
+  .asset-row input[type=checkbox] { flex-shrink: 0; margin: 0; }
+  .asset-thumb-sm { width: 68px; height: 44px; object-fit: cover; border-radius: 5px; background: #0b1220; border: 1px solid var(--border); flex-shrink: 0; }
+  .asset-thumb-none { width: 68px; height: 44px; border-radius: 5px; background: #0b1220; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 10px; flex-shrink: 0; }
+  .asset-row-main { flex: 1; min-width: 0; }
+  .asset-row-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asset-row-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .asset-row-acts { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+  .tag-warn { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(245,158,11,.18); color: #fbbf24; }
+  .tag-dirty { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(56,189,248,.18); color: #7dd3fc; }
+  .tag-ok { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(34,197,94,.16); color: #4ade80; }
+  .tag-err { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(239,68,68,.2); color: #fca5a5; }
+
+  details.coll { border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,.015); margin-bottom: 8px; }
+  details.coll summary { cursor: pointer; padding: 7px 10px; font-size: 12px; color: var(--text); font-weight: 600; user-select: none; }
+  .coll-bd { padding: 0 10px 10px; }
+  .field { margin-bottom: 8px; }
   .field label { display: block; margin-bottom: 3px; }
-  details.plat-ov { margin-top: 6px; }
-  details.plat-ov summary { cursor: pointer; color: var(--muted); font-size: 11px; }
-  .plat-ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-  .warn { color: var(--amber); font-size: 11px; margin-top: 3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-  .stat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { cursor: pointer; padding: 4px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: 12px; }
-  .chip.active { border-color: var(--accent); color: var(--accent); }
-
-  .task-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: var(--panel2); }
+  /* 任务列表 */
+  .stat-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip { cursor: pointer; padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: 11.5px; color: var(--text); }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,.1); }
+  .task-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; background: var(--panel2); cursor: pointer; }
+  .task-card:hover { border-color: #3b5580; }
   .task-card.running { border-color: rgba(56,189,248,.55); }
-  .st-pill { font-size: 11px; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
+  .task-card.selected { background: rgba(56,189,248,.09); }
+  .st-pill { font-size: 10.5px; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
   .st-pending { background: rgba(245,158,11,.16); color: #fbbf24; }
   .st-running { background: rgba(56,189,248,.18); color: #38bdf8; }
   .st-success { background: rgba(34,197,94,.16); color: #4ade80; }
   .st-failed { background: rgba(239,68,68,.18); color: #f87171; }
   .st-canceled { background: rgba(143,163,191,.18); color: #cbd5e1; }
-  .progress-track { height: 6px; background: #0b1220; border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
+  .st-label-pending { color: #fbbf24; } .st-label-running { color: #38bdf8; }
+  .st-label-success { color: #4ade80; } .st-label-failed { color: #f87171; } .st-label-canceled { color: #cbd5e1; }
+  .progress-track { height: 5px; background: #0b1220; border-radius: 4px; overflow: hidden; margin: 5px 0 3px; }
   .progress-bar { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); width: 0%; transition: width .3s; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  pre.err-pre { background: #0b1220; border: 1px solid rgba(239,68,68,.35); color: #fca5a5; border-radius: 6px; padding: 8px 10px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow: auto; margin: 6px 0; }
 
+  /* 实时画面 */
   .live-screen-wrap { background: #060a13; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; position: relative; }
   .live-screen-wrap.has-img { cursor: zoom-in; }
   .live-screen-wrap.has-img:hover { border-color: var(--accent); }
   .live-screen-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .live-placeholder { color: var(--muted); padding: 24px; text-align: center; line-height: 1.7; }
-  /* 实时面板原地放大：铺满视口但四周留边，不进入浏览器全屏 */
-  .panel.live-maximized { position: fixed; inset: 14px; z-index: 95; margin: 0; display: flex; flex-direction: column; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 20px 50px rgba(0,0,0,.6); }
+  .panel.live-maximized { position: fixed; inset: 14px; z-index: 90; margin: 0; display: flex; flex-direction: column; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 20px 50px rgba(0,0,0,.6); }
   .panel.live-maximized .panel-hd { flex-shrink: 0; }
   .panel.live-maximized .panel-bd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .panel.live-maximized .live-screen-wrap { flex: 1; min-height: 0; aspect-ratio: auto; }
   .panel.live-maximized #liveCaption { flex-shrink: 0; }
 
-  .log-box { height: 260px; overflow-y: auto; background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; line-height: 1.55; }
+  .log-box { height: 250px; overflow-y: auto; background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; line-height: 1.55; }
   .log-line { white-space: pre-wrap; word-break: break-all; color: #b8c7dd; }
-  .log-line.error { color: #f87171; }
-  .log-line.success { color: #4ade80; }
-  .log-line.warn { color: #fbbf24; }
+  .log-line.error { color: #f87171; } .log-line.success { color: #4ade80; } .log-line.warn { color: #fbbf24; }
+  .log-line.has-task { cursor: pointer; }
+  .log-line.has-task:hover { background: rgba(56,189,248,.08); }
   .log-time { color: #52657f; margin-right: 6px; }
 
+  /* 右侧滑详情抽屉 */
+  .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 110; display: none; }
+  .drawer-mask.show { display: block; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw); background: var(--panel); border-left: 1px solid var(--border); box-shadow: -16px 0 40px rgba(0,0,0,.45); z-index: 115; transform: translateX(105%); transition: transform .2s ease; display: flex; flex-direction: column; }
+  .drawer.show { transform: translateX(0); }
+  .drawer-hd { flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .drawer-bd { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; }
+  .drawer-ft { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel); }
+  .cover-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .cover-mini { width: 78px; cursor: pointer; text-align: center; }
+  .cover-mini img { width: 78px; height: 54px; object-fit: contain; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; display: block; }
+  .cover-mini:hover img { border-color: var(--accent); }
+  .cover-mini span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+  .plat-block { border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; background: var(--panel2); }
+  .modal video { width: 100%; max-height: 56vh; background: #000; display: block; }
+
+  /* 通用弹窗 */
   .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
   .modal-mask.show { display: flex; }
   .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 1000px; width: 100%; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; }
@@ -106,20 +161,31 @@
   #modalBody { overflow: auto; }
   .preview-stage { flex: 0 0 auto; background: #060a13; display: flex; justify-content: center; align-items: center; padding: 10px; max-height: 70vh; overflow: auto; }
   .preview-stage img { max-width: 100%; max-height: 66vh; object-fit: contain; display: block; }
-  .preview-info { flex-shrink: 0; }
-  /* 弹窗放大：铺满整个屏幕但留一圈边距（非 F11 全屏） */
   .modal-mask.maximized { padding: 14px; background: rgba(0,0,0,.62); }
   .modal-mask.maximized .modal { max-width: none; width: 100%; height: 100%; max-height: none; overflow: hidden; }
   .modal-mask.maximized #modalBody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
   .modal-mask.maximized .preview-stage { flex: 1 1 0; min-height: 0; max-height: none; }
   .modal-mask.maximized .preview-stage img { max-height: 100%; max-width: 100%; }
   .modal-mask.maximized .modal video { max-height: calc(100vh - 280px); }
-  .modal video { width: 100%; max-height: 56vh; background: #000; display: block; }
-  .modal img.full-shot { width: 100%; display: block; background: #000; }
-  .muted { color: var(--muted); }
-  .small { font-size: 11.5px; }
-  .toast { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
-  .toast-item { background: #1e293b; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 8px; max-width: 380px; box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; }
+
+  /* 二次确认弹窗（层级最高） */
+  .confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 160; padding: 24px; }
+  .confirm-mask.show { display: flex; }
+  .confirm-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 560px; max-width: 100%; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .confirm-box.danger { border-color: rgba(239,68,68,.7); }
+  .confirm-hd { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 700; }
+  .confirm-box.danger .confirm-hd { color: #fca5a5; background: rgba(239,68,68,.1); }
+  .confirm-bd { padding: 12px 16px; overflow-y: auto; }
+  .confirm-ft { padding: 11px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .confirm-list { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0; max-height: 260px; overflow-y: auto; font-size: 12px; }
+  .confirm-item { padding: 5px 0; border-bottom: 1px dashed #1c2b44; }
+  .confirm-item:last-child { border-bottom: none; }
+  .ack-box { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); margin-top: 10px; cursor: pointer; color: #fecaca; font-size: 12.5px; }
+
+  .toast { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: 420px; transition: right .2s ease; }
+  body.drawer-open .toast { right: min(578px, calc(94vw + 18px)); max-width: min(360px, calc(100vw - 600px)); }
+  .toast-item { background: #1e293b; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; font-size: 12px; }
+  .toast-item.error { border-color: var(--red); } .toast-item.success { border-color: var(--green); }
 </style>
 </head>
 <body>
@@ -128,154 +194,222 @@
   <h1>视频发布工作台</h1>
   <span class="badge" id="workerBadge"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
   <div class="sep"></div>
-  <button class="primary" onclick="startWorker('daemon')">启动守护队列</button>
-  <button onclick="startWorker('once')">跑一轮当前任务</button>
-  <button class="danger" id="btnStopWorker" onclick="stopWorker()" disabled>停止 Worker</button>
+  <div class="safety-switch" title="安全总开关：演练保护开启时，入队和执行都强制只填不发。解除保护后新入队的任务才会真发，已入队的演练任务仍保持演练。">
+    <button id="btnSafetyOn" class="active-safe" data-action="safety-on">演练保护中</button>
+    <button id="btnSafetyOff" data-action="safety-off">允许正式发表</button>
+  </div>
+  <span class="small" id="safetyNote" style="color:#4ade80">入队与执行均强制演练</span>
   <div class="sep"></div>
-  <label class="row" style="gap:4px">执行模式
-    <select id="workerDryRun" style="width:auto" onchange="saveWorkerOpts()">
-      <option value="">跟随每个任务设置</option>
-      <option value="true">强制演练 dry-run（不真发）</option>
-      <option value="false">强制正式发表</option>
+  <button class="primary" id="btnStartDaemon" data-action="start-daemon">启动守护队列</button>
+  <button id="btnStartOnce" data-action="start-once">跑一轮</button>
+  <button class="danger" id="btnStopWorker" data-action="stop-worker" disabled>停止 Worker</button>
+  <label class="row" style="gap:4px">窗口
+    <select id="workerBrowserMode" style="width:auto">
+      <option value="dev">最大化显示</option>
+      <option value="online">自动最小化</option>
     </select>
   </label>
-  <label class="row" style="gap:4px">窗口模式
-    <select id="workerBrowserMode" style="width:auto" onchange="saveWorkerOpts()">
-      <option value="dev">开发（最大化显示）</option>
-      <option value="online">线上（自动最小化）</option>
-    </select>
-  </label>
-  <label class="row" style="gap:4px">并发 <input type="number" id="workerCount" value="1" min="1" max="8" style="width:56px" onchange="saveWorkerOpts()"></label>
+  <label class="row" style="gap:4px">并发 <input type="number" id="workerCount" value="1" min="1" max="8" style="width:54px"></label>
+  <span class="hot-hint" id="workerHotHint"></span>
   <div style="flex:1"></div>
   <span class="small muted" id="sseStatus">SSE 连接中...</span>
 </div>
 
-<div class="accounts-bar" id="accountsBar">
-  <span class="muted small">账号登录态：</span>
-</div>
+<div class="accounts-bar" id="accountsBar"></div>
 
-<div class="layout">
-  <!-- 左栏：素材库 -->
+<div class="layout" id="mainLayout">
+  <!-- 左栏：素材列表 + 统一批量栏 -->
   <div class="col-left">
-    <div class="panel">
+    <div class="panel" id="assetPanel">
       <div class="panel-hd">
-        <span>本地素材库（视频 / 封面预览）</span>
-        <label class="row" style="font-weight:normal"><input type="file" id="uploadInput" multiple accept="video/*,image/*,.yaml,.yml,.json" style="display:none" onchange="uploadFiles(this)"><button onclick="document.getElementById('uploadInput').click()">上传到 inbox</button></label>
+        <span>素材库 <span class="badge" id="assetCountBadge">0</span></span>
+        <div class="row" style="gap:5px">
+          <input type="file" id="uploadInput" multiple accept="video/*,image/*,.yaml,.yml,.json" style="display:none">
+          <button class="sm" data-action="upload-click" title="上传文件到 inbox 根目录（也可直接拖拽文件到此面板）">上传到 inbox</button>
+          <button class="sm primary" data-action="scan-assets" id="btnScanAssets">扫描</button>
+        </div>
       </div>
       <div class="panel-bd">
+        <div class="row" style="margin-bottom:6px">
+          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1;min-width:150px">
+          <label class="row" style="gap:3px;white-space:nowrap" title="多级配置继承：全局 defaults → 上级公共配置 → 本目录公共配置 → 视频同名 yaml">
+            <input type="checkbox" id="scanRecursive" checked> 递归
+          </label>
+        </div>
         <div class="row" style="margin-bottom:8px">
-          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1">
-          <button class="primary" onclick="scanAssets()">扫描预览</button>
+          <input type="text" id="assetFilter" placeholder="筛选文件名 / 标题..." style="flex:1">
+          <button class="sm" data-action="select-all-assets">全选</button>
+          <button class="sm" data-action="select-none-assets">清空</button>
         </div>
-        <div class="row" style="margin-bottom:10px; justify-content:space-between">
-          <label class="row" title="默认开启；多级配置继承：全局 defaults → 上级 common.yaml/公共配置.yaml → 本目录公共配置 → 视频同名 yaml"><input type="checkbox" id="scanRecursive" checked> 递归子目录</label>
-          <div class="row">
-            <button onclick="toggleSelectAll(true)">全选</button>
-            <button onclick="toggleSelectAll(false)">全不选</button>
-          </div>
-        </div>
-        <div id="assetList"><div class="muted small">点击“扫描预览”加载素材（自动配对同名封面与 YAML 文案）。</div></div>
-      </div>
-      <div id="assetBulkFooter" style="padding:10px 12px; border-top:1px solid var(--border); background:var(--panel)" class="panel-bd">
-        <div class="row" style="margin-bottom:8px" id="bulkPlatforms"></div>
-        <details class="plat-ov" style="margin-bottom:8px">
-          <summary style="font-size:12px">创作声明 / 版权设置（作为批量默认，卡片内可单独覆盖）</summary>
-          <div class="plat-ov-grid">
-            <div><label>抖音自主声明</label><input type="text" id="bulkDyDecl" list="dlDyDecl" placeholder="默认不设置（留空不改动）"></div>
-            <div><label>B站创作声明</label><input type="text" id="bulkBiDecl" list="dlBiDecl" placeholder="默认：内容无需标注"></div>
-            <div><label>B站版权类型</label>
-              <select id="bulkBiCopyright">
-                <option value="">跟随 YAML / 默认</option>
-                <option value="1">原创</option>
-                <option value="2">转载</option>
-              </select>
+
+        <details class="coll" id="bulkPanel" open>
+          <summary>批量编辑与平台设置（当前已选 <span id="selCountLabel" style="color:var(--accent)">0</span> 条）</summary>
+          <div class="coll-bd">
+            <div class="field">
+              <label>目标平台（点「应用到已选」统一覆盖所选素材的平台）</label>
+              <div class="row" id="bulkPlatforms" style="margin-bottom:6px"></div>
+              <div class="row" style="justify-content:flex-end">
+                <button class="sm" data-action="apply-bulk-platforms">应用平台到已选</button>
+              </div>
             </div>
-            <div><label>B站转载来源</label><input type="text" id="bulkBiSource" placeholder="选转载时填来源 URL"></div>
+            <div class="field">
+              <label>标题模板（支持 {stem} 视频名、{dir} 目录名、{n} 序号）</label>
+              <div class="row" style="flex-wrap:nowrap">
+                <input type="text" id="bulkTitleTpl" placeholder="例如：{stem} | 第{nn}期" style="flex:1">
+                <button class="sm" data-action="apply-title-tpl">套用已选</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>批量追加标签（逗号分隔，与原有标签合并去重）</label>
+              <div class="row" style="flex-wrap:nowrap">
+                <input type="text" id="bulkAddTags" placeholder="AI视频, 日常" style="flex:1">
+                <button class="sm" data-action="apply-add-tags">追加已选</button>
+              </div>
+            </div>
+            <div class="row" style="justify-content:space-between;margin-top:4px">
+              <label class="row" style="gap:4px"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
+              <button class="sm" data-action="save-selected-yaml" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存到 YAML</button>
+            </div>
           </div>
         </details>
-        <div class="row" style="justify-content:space-between">
-          <label class="row"><input type="checkbox" id="bulkDryRun" checked> 演练模式（只填不点发布）</label>
-          <label class="row" title="勾选时跳过同平台下仍在队列中或已成功执行过的同视频任务"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
-          <button class="primary" onclick="enqueueSelected()">批量加入队列</button>
-        </div>
+      </div>
+      <div style="padding:9px 12px; border-top:1px solid var(--border); background:var(--panel)" id="assetBulkFooter">
+        <div class="small muted" id="bulkActionHint" style="margin-bottom:7px">勾选素材后可批量改文案并保存 YAML，或直接入队。点列表行打开右侧编辑抽屉。</div>
+        <button class="primary" id="btnEnqueueSelected" data-action="enqueue-selected" style="width:100%;padding:7px 12px;font-weight:600">批量加入队列</button>
+      </div>
+      <div class="panel-bd" style="padding-top:0" id="assetListWrap">
+        <div id="assetList"><div class="muted small">正在加载素材...</div></div>
       </div>
     </div>
   </div>
+
+  <div class="col-resizer" data-col-resize="left" title="左右拖动调整素材栏宽度（双击恢复默认）"></div>
 
   <!-- 中栏：任务队列 -->
   <div class="col-mid">
     <div class="panel">
       <div class="panel-hd">
-        <span>任务队列监控</span>
-        <div class="row">
-          <button onclick="retryAllFailed()">重试全部失败</button>
-          <button onclick="loadState()">刷新</button>
+        <span>任务队列 <span class="badge" id="taskTotalBadge">0</span></span>
+        <div class="row" style="gap:5px">
+          <button class="sm" data-action="retry-all-failed">重试全部失败</button>
+          <button class="sm" data-action="refresh-tasks">刷新</button>
         </div>
       </div>
       <div class="panel-bd">
-        <div class="stat-chips" id="statChips" style="margin-bottom:10px"></div>
+        <div class="stat-chips" id="statChips" style="margin-bottom:8px"></div>
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="taskSearch" placeholder="搜索标题 / ID / 账号 / 路径" style="flex:1;min-width:120px">
+          <select id="taskPlatFilter" style="width:110px;flex-shrink:0"></select>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;padding:6px 8px;background:var(--panel2);border-radius:6px;border:1px solid var(--border)">
+          <label class="row" style="gap:5px"><input type="checkbox" id="taskSelectAll"> 已选 <b id="selTaskCount">0</b></label>
+          <div class="row" style="gap:5px">
+            <button class="sm" data-action="bulk-retry-tasks">重试</button>
+            <button class="sm" data-action="bulk-cancel-tasks">取消</button>
+            <button class="sm danger" data-action="bulk-delete-tasks">删除记录</button>
+          </div>
+        </div>
         <div id="taskList"><div class="muted small">暂无任务</div></div>
       </div>
     </div>
   </div>
 
+  <div class="col-resizer" data-col-resize="right" title="左右拖动调整监控栏宽度（双击恢复默认）"></div>
+
   <!-- 右栏：实时画面与日志 -->
   <div class="col-right">
     <div class="panel" id="livePanel">
       <div class="panel-hd">
-        <span>实时执行画面</span>
-        <div class="row">
-          <span class="badge" id="liveStreamBadge" style="display:none;color:#4ade80">● 实时视频流</span>
-          <select id="liveSrcMode" style="width:auto" onchange="onLiveSrcMode(this.value)" title="实时视频流：连续画面流式传输（非截图）；步骤截图：关键节点静态截图">
+        <span class="row" style="gap:6px">实时执行画面 <span class="badge" id="liveStreamBadge" style="display:none;color:#4ade80">● 实时流</span></span>
+        <div class="row" style="gap:5px">
+          <select id="liveSrcMode" style="width:auto" title="实时视频流：连续画面；步骤截图：关键节点静态截图">
             <option value="stream">实时视频流</option>
             <option value="shot">步骤截图</option>
           </select>
-          <select id="liveQuality" style="width:auto" onchange="onLiveQuality(this.value)" title="视频流画质：超清无损 PNG 为原生全像素无损画面，清晰度等同甚至高于截图">
-            <option value="png">超清无损（同截图）</option>
-            <option value="hd">高清流畅（JPEG92）</option>
-            <option value="sd">省流模式</option>
+          <select id="liveQuality" style="width:auto" title="视频流画质（默认超清无损 PNG 原生分辨率）">
+            <option value="png">超清无损</option>
+            <option value="hd">高清 JPEG92</option>
+            <option value="sd">省流</option>
           </select>
-          <label class="row small"><input type="checkbox" id="liveAuto" checked> 自动跟随</label>
-          <select id="liveTaskSelect" style="width:auto" onchange="onLiveSelect(this.value)"><option value="">暂无运行中任务</option></select>
-          <button onclick="previewLive()" id="btnLivePreview" title="在弹窗中预览实时画面（实时流模式下预览视频流）">预览</button>
-          <button onclick="toggleLiveMax()" id="btnLiveMax" title="放大到铺满屏幕（四周留边，非全屏）">放大</button>
+          <label class="row small" style="gap:3px"><input type="checkbox" id="liveAuto" checked> 自动跟随</label>
+          <select id="liveTaskSelect" style="width:auto;max-width:130px"><option value="">空闲中</option></select>
+          <button class="sm" data-action="live-preview" id="btnLivePreview">预览</button>
+          <button class="sm" data-action="live-max" id="btnLiveMax">放大</button>
         </div>
       </div>
       <div class="panel-bd">
-        <div class="live-screen-wrap" id="liveScreenWrap" onclick="previewLive()" title="点击弹窗预览实时画面">
-          <div class="live-placeholder" id="livePlaceholder">当前没有执行中的实时画面。<br>Worker 执行任务时默认以实时视频流展示完整操作过程（最小化窗口也可用），空闲时显示最近截图。</div>
-          <img id="liveImg" data-mode="shot" style="display:none" alt="实时画面" onerror="onLiveMainImgError()">
+        <div class="live-screen-wrap" id="liveScreenWrap" title="点击弹窗预览实时画面">
+          <div class="live-placeholder" id="livePlaceholder">当前没有执行中的实时画面。<br>Worker 执行任务时默认以实时视频流展示（最小化窗口也可用），空闲时显示最近截图。</div>
+          <img id="liveImg" data-mode="shot" style="display:none" alt="实时画面">
         </div>
-        <div class="small muted" id="liveCaption" style="margin-top:6px">提示：默认实时视频流；点击画面可弹窗预览，点右上角“放大”可铺满屏幕（非全屏）。</div>
+        <div class="row" style="justify-content:space-between;margin-top:6px;flex-wrap:nowrap">
+          <div class="small muted ellipsis" id="liveCaption" style="flex:1" title="">提示：默认超清无损流；点画面弹窗预览，点「放大」铺满屏幕（非全屏）。</div>
+          <button class="sm" id="btnLiveTaskDetail" data-action="live-task-detail" style="display:none">任务详情</button>
+        </div>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-hd">
-        <span>实时日志流</span>
-        <div class="row">
-          <label class="row small"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
-          <button onclick="clearLogs()">清空</button>
+        <span>实时日志 <span class="small muted" style="font-weight:normal">（点击带任务号的日志看详情）</span></span>
+        <div class="row" style="gap:6px">
+          <label class="row small" style="gap:3px"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
+          <button class="sm" data-action="clear-logs">清空显示</button>
         </div>
       </div>
       <div class="panel-bd">
+        <div class="row" style="margin-bottom:6px">
+          <select id="logLevelFilter" style="width:115px">
+            <option value="">全部级别</option>
+            <option value="error">仅错误</option>
+            <option value="warn-error">警告 + 错误</option>
+            <option value="success">仅成功</option>
+          </select>
+          <input type="text" id="logKeyword" placeholder="过滤日志关键字 / #任务号" style="flex:1">
+        </div>
         <div class="log-box" id="logBox"></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- 预览弹窗 -->
-<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+<!-- 右侧滑详情抽屉 -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:700;font-size:14px;word-break:break-all" id="drawerTitle">详情</div>
+      <div class="small muted ellipsis" id="drawerSub" style="margin-top:3px"></div>
+    </div>
+    <button class="sm" data-action="close-drawer">关闭 (Esc)</button>
+  </div>
+  <div class="drawer-bd" id="drawerBody"></div>
+  <div class="drawer-ft" id="drawerFooter"></div>
+</aside>
+
+<!-- 媒体/封面/实时流预览弹窗 -->
+<div class="modal-mask" id="modalMask">
   <div class="modal">
     <div class="modal-hd">
       <b id="modalTitle">预览</b>
       <div class="row" style="flex-wrap:nowrap">
-        <button onclick="toggleModalMax()" id="btnModalMax">放大</button>
-        <button onclick="closeModal()">关闭 (Esc)</button>
+        <button class="sm" data-action="modal-max" id="btnModalMax">放大</button>
+        <button class="sm" data-action="close-modal">关闭 (Esc)</button>
       </div>
     </div>
     <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- 二次确认弹窗 -->
+<div class="confirm-mask" id="confirmMask">
+  <div class="confirm-box" id="confirmBox">
+    <div class="confirm-hd" id="confirmTitle">确认操作</div>
+    <div class="confirm-bd" id="confirmBody"></div>
+    <div class="confirm-ft">
+      <button data-action="confirm-cancel" id="confirmCancelBtn">取消</button>
+      <button class="primary" data-action="confirm-ok" id="confirmOkBtn">确认</button>
+    </div>
   </div>
 </div>
 
@@ -299,31 +433,52 @@
 <div class="toast" id="toastBox"></div>
 
 <script>
-let appState = { tasks: [], counts: {}, worker: { running: false }, accounts: [], plugins: [], inbox_dir: '', default_platforms: [] };
+let appState = { tasks: [], counts: {}, worker: { running: false, opts: {} }, accounts: [], plugins: [], inbox_dir: '', default_platforms: [], live_streams: {} };
 let assets = [];
-let selected = new Set();
+let selected = new Set();            // 素材批量勾选 video_path
+let drafts = new Map();              // video_path -> 编辑草稿（扫描刷新不丢）
+let taskSelected = new Set();        // 队列任务多选 id
+let bulkPlatforms = new Set();       // 批量目标平台
+let bulkInited = false;
+let filterStatus = '';
+let taskSearchText = '';
+let taskPlatFilterVal = '';
+let assetFilterText = '';
+let lastTaskSig = '';
+let lastAccSig = '';
+let lastLiveOptSig = '';
+let lastCountsSig = '';
+let drawerState = null;              // {mode:'asset'|'task', key}
+let drawerTaskForm = null;           // 队列任务抽屉表单草稿
+
+// 实时流状态（保持原有成熟逻辑）
 let liveTaskId = null;
 let liveCurrentPath = '';
 let liveCurrentCaption = '';
+let liveCurrentTaskId = null;
 let liveModalOpen = false;
 let liveSrcMode = localStorage.getItem('liveSrcMode') || 'stream';
 let liveQuality = localStorage.getItem('liveQuality') || 'png';
 let liveStreams = {};
 let liveStreamTaskId = null;
 let modalStreamTaskId = null;
-let filterStatus = '';
 let stateTimer = null;
+
+// 日志缓存
+let logBuffer = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mediaUrl = p => '/api/media?path=' + encodeURIComponent(p);
+const pluginNames = () => appState.plugins.map(p => p.name);
+const parseTags = s => (String(s || '').split(/[,，]/).map(x => x.trim().replace(/^#+/, '').trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i));
 
-function toast(msg) {
+function toast(msg, type = '') {
   const el = document.createElement('div');
-  el.className = 'toast-item';
+  el.className = 'toast-item ' + (type || '');
   el.textContent = msg;
   $('toastBox').appendChild(el);
-  setTimeout(() => el.remove(), 5500);
+  setTimeout(() => el.remove(), type === 'error' ? 8000 : 5000);
 }
 
 async function api(url, method = 'GET', body = null) {
@@ -332,349 +487,926 @@ async function api(url, method = 'GET', body = null) {
   const r = await fetch(url, opts);
   if (!r.ok) {
     let detail = r.statusText;
-    try { const j = await r.json(); detail = j.detail || JSON.stringify(j); } catch (e) {}
+    try { const j = await r.json(); detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || j); } catch (e) {}
     throw new Error(detail);
   }
   return r.json();
 }
 
-async function loadState() {
-  try {
-    appState = await api('/api/state');
-    liveStreams = Object.assign({}, appState.live_streams || {});
-    renderWorker();
-    renderAccounts();
-    renderStatChips();
-    renderTasks();
-    renderBulkPlatforms();
-    syncLiveStream();
-    if (!$('scanDir').value) $('scanDir').value = appState.inbox_dir;
-    if (!$('scanDir').dataset.inited) { $('scanDir').dataset.inited = '1'; $('scanRecursive').checked = appState.scan_recursive !== false; scanAssets(); }
-  } catch (e) {
-    toast('加载状态失败: ' + e.message);
+// ---------- 自定义二次确认弹窗 ----------
+let confirmResolver = null;
+function showConfirm({ title, desc = '', items = [], danger = false, requireAck = false, ackText = '', confirmText = '确认执行' }) {
+  if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
+  $('confirmTitle').textContent = title;
+  $('confirmBox').classList.toggle('danger', !!danger);
+  $('confirmOkBtn').textContent = confirmText;
+  $('confirmOkBtn').className = danger ? 'danger-solid' : 'primary';
+  let html = '';
+  if (desc) html += `<div class="small" style="line-height:1.6;color:${danger ? '#fecaca' : 'var(--text)'}">${esc(desc)}</div>`;
+  if (items.length) {
+    html += `<div class="confirm-list">` + items.map(it => `<div class="confirm-item">${it}</div>`).join('') + `</div>`;
   }
+  if (requireAck) {
+    html += `<label class="ack-box"><input type="checkbox" id="confirmAckBox" style="margin-top:2px"><span>${esc(ackText || '我已核对以上明细，确认执行此操作')}</span></label>`;
+  }
+  $('confirmBody').innerHTML = html;
+  $('confirmMask').classList.add('show');
+  const ack = $('confirmAckBox');
+  $('confirmOkBtn').disabled = !!requireAck;
+  if (ack) ack.onchange = () => { $('confirmOkBtn').disabled = !ack.checked; };
+  return new Promise(resolve => { confirmResolver = resolve; });
+}
+function settleConfirm(val) {
+  $('confirmMask').classList.remove('show');
+  if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(val); }
 }
 
-function scheduleLoadState() {
-  clearTimeout(stateTimer);
-  stateTimer = setTimeout(loadState, 350);
-}
+// ---------- 安全总开关与 Worker ----------
+function isSafetyProtected() { return appState.worker?.opts?.dry_run_override === true; }
 
 function renderWorker() {
-  const running = !!appState.worker.running;
+  const w = appState.worker || { running: false, opts: {} };
+  const running = !!w.running;
   $('workerDot').className = 'dot ' + (running ? 'green' : '');
   $('workerText').textContent = running ? 'Worker 运行中' : 'Worker 已停止';
   $('btnStopWorker').disabled = !running;
-  if (document.activeElement !== $('workerDryRun')) {
-    const d = appState.worker.opts?.dry_run_override;
-    $('workerDryRun').value = d === true ? 'true' : d === false ? 'false' : '';
+  const d = w.opts?.dry_run_override;
+  const safe = d === true;
+  $('btnSafetyOn').className = safe ? 'active-safe' : '';
+  $('btnSafetyOff').className = safe ? '' : 'active-live';
+  if (d === false) {
+    $('safetyNote').textContent = '强制正式覆盖中（所有任务都会真发！）';
+    $('safetyNote').style.color = '#fca5a5';
+  } else if (safe) {
+    $('safetyNote').textContent = running ? '入队与执行均强制演练（强制保护中）' : '入队与执行默认演练保护（Worker 未运行）';
+    $('safetyNote').style.color = '#4ade80';
+  } else {
+    $('safetyNote').textContent = running ? '已允许真发：新入队未勾演练的任务将正式发表' : '保护已解除（下次启动 Worker 跟随任务设置）';
+    $('safetyNote').style.color = '#fbbf24';
   }
-  if (document.activeElement !== $('workerBrowserMode') && appState.worker.opts?.browser_mode) {
-    $('workerBrowserMode').value = appState.worker.opts.browser_mode;
-  }
-  if (document.activeElement !== $('workerCount') && appState.worker.opts?.workers) {
-    $('workerCount').value = appState.worker.opts.workers;
-  }
+  if (document.activeElement !== $('workerBrowserMode')) $('workerBrowserMode').value = w.opts?.browser_mode || 'online';
+  if (document.activeElement !== $('workerCount')) $('workerCount').value = w.opts?.workers || 1;
+  renderEnqueueBtnText();
 }
 
-function renderAccounts() {
-  const bar = $('accountsBar');
-  let html = '<span class="muted small" style="align-self:center">账号登录态：</span>';
-  for (const a of appState.accounts) {
-    const busy = a.logging_in || (a.checking && a.logged_in === null);
-    const dotCls = busy ? 'amber' : (a.logged_in === true ? 'green' : a.logged_in === false ? 'red' : (a.checking ? 'amber' : ''));
-    let statusTxt = a.logging_in ? '扫码窗口已打开...' : (a.logged_in === true ? '已登录' : a.logged_in === false ? '未登录/已失效' : (a.checking ? '检测中...' : '未检测'));
-    if (!a.logging_in && a.logged_in !== null && a.checking) statusTxt += '（复检中）';
-    const syncTxt = a.checked_at ? `<span class="muted small" style="font-size:10.5px" title="最近一次同步时间">· ${fmtTime(a.checked_at)}</span>` : '';
-    html += `<div class="acc-card">
-      <span class="plat-tag ${esc(a.platform)}">${esc(a.platform)}</span>
-      <b>${esc(a.name)}</b>
-      <span class="small muted"><span class="dot ${dotCls}"></span> ${statusTxt} ${syncTxt}</span>
-      <button onclick="loginAccount('${esc(a.name)}')" ${a.logging_in ? 'disabled' : ''}>扫码登录</button>
-    </div>`;
-  }
-  html += `<button onclick="checkAccounts()">检测全部登录态</button>`;
-  bar.innerHTML = html;
+function renderEnqueueBtnText() {
+  const n = [...selected].length;
+  const btn = $('btnEnqueueSelected');
+  btn.textContent = `批量加入队列（已选 ${n} 个）`;
+  btn.className = isSafetyProtected() ? 'primary' : 'danger-solid';
+  $('selCountLabel').textContent = String(n);
+  $('bulkActionHint').textContent = isSafetyProtected()
+    ? '当前处于演练保护：入队的任务带演练标记，且 Worker 强制只填不发。'
+    : '演练保护已解除：新入队的任务将按正式发表执行（入队前仍需二次确认明细）。';
 }
 
-async function loginAccount(name) {
+let hotHintTimer = null;
+function flashHotHint(text) {
+  $('workerHotHint').textContent = text;
+  clearTimeout(hotHintTimer);
+  hotHintTimer = setTimeout(() => { $('workerHotHint').textContent = ''; }, 3500);
+}
+
+async function setSafetyProtected(on) {
+  if (on) {
+    try {
+      const r = await api('/api/worker/config', 'POST', { dry_run_override: true });
+      await loadState(true);
+      toast('演练保护已开启：' + (r.applied_live ? '运行中 Worker 立即切换，下一个任务起强制只演练' : '已锁定，Worker 启动后按演练执行'), 'success');
+    } catch (e) { toast('切换演练保护失败: ' + e.message, 'error'); }
+    return;
+  }
+  const pendingReal = (appState.tasks || []).filter(t => t.status === 'pending' && !t.dry_run).length;
+  const items = [
+    `当前 Worker 状态：<b>${appState.worker.running ? '运行中（立即热生效）' : '未运行（启动时生效）'}</b>`,
+    `解除后：<b>新加入队列</b>的任务默认为正式发表（每次入队仍会弹明细确认）`,
+    `不受影响：队列里已存在的 <b>演练任务仍保持演练</b>，不会被改成真发`,
+  ];
+  if (pendingReal > 0 && appState.worker.running) {
+    items.push(`<span style="color:#f87171"><b>注意：当前队列已有 ${pendingReal} 个入队时就是「正式」的等待任务，Worker 马上就会真发它们！</b></span>`);
+  }
+  const ok = await showConfirm({
+    title: '解除演练保护，允许正式发表？', danger: true, requireAck: true,
+    desc: '这一步只切换安全总开关，本身不会立即发布视频；但允许后续正式任务真实发表到平台。',
+    items, ackText: '我已了解风险，确认解除演练保护', confirmText: '解除演练保护',
+  });
+  if (!ok) return;
   try {
-    const r = await api(`/api/accounts/${encodeURIComponent(name)}/login`, 'POST');
-    toast(r.message);
-    loadState();
-  } catch (e) { toast('启动登录失败: ' + e.message); }
-}
-
-async function checkAccounts() {
-  try { const r = await api('/api/accounts/check', 'POST'); toast(r.message); scheduleLoadState(); }
-  catch (e) { toast(e.message); }
+    await api('/api/worker/config', 'POST', { dry_run_override: null });
+    await loadState(true);
+    toast('已解除演练保护（跟随任务自身演练/正式设置）', 'success');
+  } catch (e) { toast('解除失败: ' + e.message, 'error'); }
 }
 
 async function startWorker(mode) {
+  const safe = isSafetyProtected();
+  if (!safe) {
+    const pend = (appState.tasks || []).filter(t => t.status === 'pending');
+    const realCnt = pend.filter(t => !t.dry_run).length;
+    const ok = await showConfirm({
+      title: mode === 'once' ? '启动 Worker 跑一轮（正式模式未锁定）' : '启动守护 Worker（正式模式未锁定）',
+      danger: realCnt > 0, requireAck: realCnt > 0,
+      desc: `当前演练保护未开启，Worker 将跟随任务自身的演练/正式标记运行。`,
+      items: [
+        `当前等待中任务 <b>${pend.length}</b> 个，其中未标演练的正式任务 <b style="color:#f87171">${realCnt}</b> 个`,
+        `窗口模式：${$('workerBrowserMode').value === 'online' ? '自动最小化' : '最大化显示'} ｜ 并发：${esc($('workerCount').value)}`,
+      ],
+      ackText: realCnt > 0 ? `我确认允许上述 ${realCnt} 个正式任务真实发表到平台` : '',
+      confirmText: '确认启动',
+    });
+    if (!ok) return;
+  }
   try {
-    const dVal = $('workerDryRun').value;
-    const dryOverride = dVal === 'true' ? true : dVal === 'false' ? false : null;
     await api('/api/worker/start', 'POST', {
       mode,
       workers: parseInt($('workerCount').value || '1', 10),
       headless: false,
-      browser_mode: $('workerBrowserMode').value || 'dev',
-      dry_run_override: dryOverride,
-      hold_seconds: 0
+      browser_mode: $('workerBrowserMode').value || 'online',
+      dry_run_override: safe ? true : null,
+      hold_seconds: 0,
     });
-    toast(mode === 'once' ? '已开始跑一轮任务' : '守护 Worker 已启动');
-    loadState();
-  } catch (e) { toast('启动失败: ' + e.message); }
+    toast(mode === 'once' ? '已开始跑一轮任务' : '守护 Worker 已启动', 'success');
+    loadState(true);
+  } catch (e) { toast('启动失败: ' + e.message, 'error'); }
 }
 
-async function saveWorkerOpts() {
-  if (!appState.worker.running) return;
-  const dVal = $('workerDryRun').value;
+async function pushWorkerConfig(opts, hintLabel) {
   try {
-    await api('/api/worker/start', 'POST', {
-      mode: 'daemon',
-      workers: parseInt($('workerCount').value || '1', 10),
-      headless: false,
-      browser_mode: $('workerBrowserMode').value || 'dev',
-      dry_run_override: dVal === 'true' ? true : dVal === 'false' ? false : null
-    });
-  } catch (e) { /* 已在运行时仅本地保存，下次启动生效 */ }
+    const r = await api('/api/worker/config', 'POST', opts);
+    if (r.opts) {
+      appState.worker.opts = Object.assign({}, appState.worker.opts || {}, r.opts);
+      renderWorker();
+    }
+    const msg = r.applied_live ? '✓ 已热更新，无需重启 Worker' : '✓ 已保存，下次启动 Worker 生效';
+    flashHotHint(hintLabel ? `✓ ${hintLabel}已热生效` : msg);
+    toast((Object.values(r.notes || {}).join('\n')) || msg, 'success');
+  } catch (e) {
+    flashHotHint('✗ 修改失败');
+    toast('Worker 参数修改失败: ' + e.message, 'error');
+    loadState(true);
+  }
 }
 
 async function stopWorker() {
-  try { const r = await api('/api/worker/stop', 'POST'); toast(r.ok ? '已发送停止指令' : 'Worker 未在运行'); loadState(); }
-  catch (e) { toast(e.message); }
+  const ok = await showConfirm({
+    title: '停止 Worker？', desc: '停止后不再领取新任务；正在执行的任务会在当前步骤后退出浏览器并收尾，未跑的任务保留在队列中。',
+    items: ['模式：停止后台调度线程（已入队任务不删除）'], confirmText: '停止 Worker',
+  });
+  if (!ok) return;
+  try { const r = await api('/api/worker/stop', 'POST'); toast(r.ok ? '已发送停止指令' : 'Worker 未在运行'); loadState(true); }
+  catch (e) { toast(e.message, 'error'); }
 }
 
-function renderBulkPlatforms() {
-  const el = $('bulkPlatforms');
-  const existing = new Set([...el.querySelectorAll('input[type=checkbox]')].map(i => i.value));
-  const isFirst = existing.size === 0;
-  el.innerHTML = '<span class="muted small">目标平台:</span> ' + appState.plugins.map(p => {
-    const checked = isFirst ? appState.default_platforms.includes(p.name) : existing.has(p.name);
-    return `<label class="row" style="gap:3px"><input type="checkbox" value="${esc(p.name)}" ${checked ? 'checked' : ''}> ${esc(p.name)}</label>`;
-  }).join('');
-}
-
-async function scanAssets() {
-  const dir = $('scanDir').value.trim();
-  const rec = $('scanRecursive').checked;
-  try {
-    const r = await api(`/api/scan?dir=${encodeURIComponent(dir)}&recursive=${rec}`);
-    assets = r.items;
-    selected = new Set(assets.map(a => a.video_path));
-    renderAssets();
-  } catch (e) { toast('扫描失败: ' + e.message); }
-}
-
-function toggleSelectAll(v) {
-  selected = v ? new Set(assets.map(a => a.video_path)) : new Set();
-  document.querySelectorAll('.asset-check').forEach(c => c.checked = v);
-}
-
-async function uploadFiles(input) {
-  const files = Array.from(input.files || []);
-  for (const f of files) {
-    toast(`正在上传 ${f.name} ...`);
-    const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(`上传 ${f.name} 失败: ${j.detail || r.statusText}`); }
-  }
-  input.value = '';
-  scanAssets();
-}
-
-function renderAssets() {
-  const box = $('assetList');
-  if (!assets.length) {
-    box.innerHTML = '<div class="muted small">该目录下未找到视频文件。可把视频和封面拖入上方“上传到 inbox”，或换一个目录扫描。</div>';
-    return;
-  }
-  const plats = appState.plugins.map(p => p.name);
-  box.innerHTML = assets.map((a, i) => {
-    const thumb = a.cover_url
-      ? `<img class="asset-thumb" src="${a.cover_url}" onclick="previewCoverByIdx(${i}, 0)" title="点击预览封面大图">`
-      : `<div class="asset-thumb-placeholder" onclick="previewAsset(${i})">无封面<br>点击预览视频</div>`;
-    const covers = a.cover_previews && a.cover_previews.length ? a.cover_previews : (a.cover_url ? [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }] : []);
-    const coverStrip = covers.length
-      ? `<div class="small muted">封面预览（点击看大图）：</div><div class="cover-strip">${covers.map((c, ci) =>
-          `<div class="cover-mini" onclick="previewCoverByIdx(${i}, ${ci})" title="${esc(c.path)}"><img src="${c.url}" loading="lazy" alt="${esc(c.label)}"><span>${esc(c.label)}</span></div>`
-        ).join('')}</div>`
-      : `<div class="small muted" style="margin:6px 0">封面预览：无封面（将使用平台自动截帧）</div>`;
-    const platChecks = plats.map(p => {
-      const on = appState.default_platforms.length ? appState.default_platforms.includes(p) : true;
-      return `<label class="row small" style="gap:2px"><input type="checkbox" class="p-${esc(p)}" ${on ? 'checked' : ''}> ${esc(p)}</label>`;
-    }).join('');
-    const yDy = (a.meta && a.meta.platforms && a.meta.platforms.douyin) || {};
-    const yBi = (a.meta && a.meta.platforms && a.meta.platforms.bilibili) || {};
-    const yBiCr = String(yBi.copyright || '1');
-    const warns = a.warnings.length ? `<div class="warn">${a.warnings.map(esc).join('；')}</div>` : '';
-    return `<div class="asset-card" data-idx="${i}">
-      <div class="asset-top">
-        ${thumb}
-        <div style="flex:1;min-width:0">
-          <div class="row" style="justify-content:space-between">
-            <label class="row" style="color:var(--text);font-weight:600"><input type="checkbox" class="asset-check" checked onchange="onAssetCheck('${esc(a.video_path)}', this.checked)"> 选择</label>
-            <button onclick="previewAsset(${i})">预览视频</button>
-          </div>
-          <div class="small muted" style="word-break:break-all;margin-top:4px" title="${esc(a.video_path)}">${esc(a.display_name || a.video_name)}</div>
-          <div class="small muted">封面: ${a.cover_name ? esc(a.cover_name) : '无（平台自动截帧）'}</div>
-          ${a.meta_sources && a.meta_sources.length ? `<div class="small muted" style="font-size:11px" title="按优先级从低到高依次合并">配置继承: ${esc(a.meta_sources.join(' → '))}</div>` : ''}
-          ${warns}
-        </div>
-      </div>
-      ${coverStrip}
-      <div class="field"><label>默认标题</label><input type="text" class="f-title" value="${esc(a.title)}"></div>
-      <div class="field"><label>标签（逗号分隔，不带 #）</label><input type="text" class="f-tags" value="${esc((a.tags || []).join(', '))}"></div>
-      <div class="field"><label>简介</label><textarea class="f-desc">${esc(a.description)}</textarea></div>
-      <div class="row" style="justify-content:space-between">
-        <div class="row">平台: ${platChecks}</div>
-        <button class="primary" onclick="enqueueOne(${i})">单独入队</button>
-      </div>
-      <details class="plat-ov">
-        <summary>按平台覆盖（标题/话题/分区/创作声明/版权）</summary>
-        <div class="plat-ov-grid">
-          <div><label>抖音专属标题</label><input type="text" class="ov-douyin-title" placeholder="留空用默认标题"></div>
-          <div><label>抖音专属话题（逗号分隔）</label><input type="text" class="ov-douyin-tags" placeholder="留空追加默认"></div>
-          <div><label>B站专属标题</label><input type="text" class="ov-bilibili-title" placeholder="≤80字"></div>
-          <div><label>B站分区（如：日常）</label><input type="text" class="ov-bilibili-category" placeholder="留空用自动推荐"></div>
-          <div><label>抖音自主声明</label><input type="text" class="ov-douyin-declaration" list="dlDyDecl" placeholder="${esc(yDy.declaration || '默认不设置（留空不改动）')}"></div>
-          <div><label>B站创作声明</label><input type="text" class="ov-bilibili-declaration" list="dlBiDecl" placeholder="${esc(yBi.declaration || '默认：内容无需标注')}"></div>
-          <div><label>B站版权类型</label>
-            <select class="ov-bilibili-copyright">
-              <option value="" ${yBi.copyright ? '' : 'selected'}>留空（批量默认/跟随配置）</option>
-              <option value="1" ${yBiCr === '1' ? 'selected' : ''}>原创</option>
-              <option value="2" ${yBiCr === '2' ? 'selected' : ''}>转载</option>
-            </select>
-          </div>
-          <div><label>B站转载来源</label><input type="text" class="ov-bilibili-source" value="${esc(yBi.source || '')}" placeholder="选转载时填来源 URL"></div>
-        </div>
-      </details>
+// ---------- 账号 ----------
+function renderAccounts(force = false) {
+  const sig = JSON.stringify(appState.accounts);
+  if (!force && sig === lastAccSig) return;
+  lastAccSig = sig;
+  let html = '<span class="muted small">账号：</span>';
+  for (const a of appState.accounts) {
+    const busy = a.logging_in || (a.checking && a.logged_in === null);
+    const dotCls = busy ? 'amber' : (a.logged_in === true ? 'green' : a.logged_in === false ? 'red' : (a.checking ? 'amber' : ''));
+    let statusTxt = a.logging_in ? '扫码窗口已打开...' : (a.logged_in === true ? '已登录' : a.logged_in === false ? '未登录/失效' : (a.checking ? '检测中...' : '未检测'));
+    html += `<div class="acc-card" title="账号名：${esc(a.name)}，平台：${esc(a.platform)}">
+      <span class="plat-tag ${esc(a.platform)}">${esc(a.platform)}</span>
+      <b>${esc(a.name)}</b>
+      <span class="small muted"><span class="dot ${dotCls}"></span> ${statusTxt}</span>
+      <button class="sm" data-action="login-account" data-name="${esc(a.name)}" ${a.logging_in ? 'disabled' : ''}>扫码登录</button>
     </div>`;
-  }).join('');
+  }
+  html += `<button class="sm" data-action="check-accounts">检测全部登录态</button>`;
+  $('accountsBar').innerHTML = html;
 }
 
-function onAssetCheck(vp, checked) {
-  if (checked) selected.add(vp); else selected.delete(vp);
+async function loginAccount(name) {
+  try { const r = await api(`/api/accounts/${encodeURIComponent(name)}/login`, 'POST'); toast(r.message); loadState(true); }
+  catch (e) { toast('启动登录失败: ' + e.message, 'error'); }
 }
 
-function collectAssetPayload(i, cardEl) {
-  const a = assets[i];
-  const tags = (cardEl.querySelector('.f-tags').value || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
-  const platforms = appState.plugins.map(p => p.name).filter(p => cardEl.querySelector('.p-' + CSS.escape(p))?.checked);
+async function checkAccounts() {
+  try { const r = await api('/api/accounts/check', 'POST'); toast(r.message); scheduleLoadState(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 素材草稿与扫描 ----------
+function assetPlatformsDefault(a) {
+  const yp = (a.meta && a.meta.platforms) || {};
+  const out = {};
+  for (const p of pluginNames()) {
+    if (yp[p] && yp[p].enabled === false) out[p] = false;
+    else out[p] = bulkPlatforms.has(p);
+  }
+  return out;
+}
+
+function makeDraftFromAsset(a) {
+  const yp = (a.meta && a.meta.platforms) || {};
+  const platOv = {};
+  for (const p of pluginNames()) {
+    const src = yp[p] || {};
+    const tagsVal = Array.isArray(src.tags) ? src.tags.join(', ') : (src.tags || '');
+    const base = { title: src.title || '', tags: tagsVal, declaration: src.declaration || '', account: src.account || '' };
+    if (p === 'douyin') Object.assign(base, { cover_43: '', cover_34: '' });
+    if (p === 'bilibili') Object.assign(base, { category: src.category || '', copyright: src.copyright ? String(src.copyright) : '', source: src.source || '' });
+    platOv[p] = base;
+  }
+  return {
+    title: a.title || a.stem,
+    description: a.description || '',
+    tagsText: (a.tags || []).join(', '),
+    platEnabled: assetPlatformsDefault(a),
+    platOv,
+    dirty: false,
+  };
+}
+
+function ensureDraft(a) {
+  let d = drafts.get(a.video_path);
+  if (!d) { d = makeDraftFromAsset(a); drafts.set(a.video_path, d); }
+  return d;
+}
+
+function draftToYamlFields(d) {
+  const platforms = {};
+  for (const p of pluginNames()) {
+    const ov = d.platOv[p] || {};
+    const obj = {};
+    for (const [k, v] of Object.entries(ov)) {
+      if (k === 'tags') obj.tags = parseTags(v);
+      else obj[k] = (v === '' || v === undefined) ? null : v;
+    }
+    obj.enabled = d.platEnabled[p] ? null : false;
+    platforms[p] = obj;
+  }
+  return {
+    title: d.title || '',
+    description: d.description || '',
+    tags: parseTags(d.tagsText),
+    platforms,
+  };
+}
+
+function draftToPayload(a, d) {
+  const plats = pluginNames().filter(p => d.platEnabled[p]);
   const po = {};
-  const dyT = cardEl.querySelector('.ov-douyin-title').value.trim();
-  const dyTags = cardEl.querySelector('.ov-douyin-tags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-  const dyDecl = cardEl.querySelector('.ov-douyin-declaration').value.trim() || ($('bulkDyDecl') ? $('bulkDyDecl').value.trim() : '');
-  const biDecl = cardEl.querySelector('.ov-bilibili-declaration').value.trim() || ($('bulkBiDecl') ? $('bulkBiDecl').value.trim() : '');
-  const biCr = cardEl.querySelector('.ov-bilibili-copyright').value || ($('bulkBiCopyright') ? $('bulkBiCopyright').value : '');
-  const biSrc = cardEl.querySelector('.ov-bilibili-source').value.trim() || ($('bulkBiSource') ? $('bulkBiSource').value.trim() : '');
-  const dyObj = {};
-  if (dyT) dyObj.title = dyT;
-  if (dyTags.length) dyObj.tags = dyTags;
-  if (dyDecl) dyObj.declaration = dyDecl;
-  if (Object.keys(dyObj).length) po.douyin = dyObj;
-  const bT = cardEl.querySelector('.ov-bilibili-title').value.trim();
-  const bCat = cardEl.querySelector('.ov-bilibili-category').value.trim();
-  const biObj = {};
-  if (bT) biObj.title = bT;
-  if (bCat) biObj.category = bCat;
-  if (biDecl) biObj.declaration = biDecl;
-  if (biCr) biObj.copyright = parseInt(biCr, 10);
-  if (biSrc) biObj.source = biSrc;
-  if (Object.keys(biObj).length) po.bilibili = biObj;
+  for (const p of plats) {
+    const obj = {};
+    const src = d.platOv[p] || {};
+    for (const [k, v] of Object.entries(src)) {
+      if (k === 'tags') {
+        const arr = parseTags(v);
+        if (arr.length) obj.tags = arr;
+      } else if (v !== '' && v !== null && v !== undefined) {
+        obj[k] = k === 'copyright' ? parseInt(v, 10) : v;
+      }
+    }
+    if (Object.keys(obj).length) po[p] = obj;
+  }
   const extra = Object.assign({}, a.meta || {});
-  ['title', 'description', 'tags', 'cover'].forEach(k => delete extra[k]);
+  ['title', 'description', 'tags', 'cover', 'platforms', 'enabled'].forEach(k => delete extra[k]);
   return {
     video_path: a.video_path,
-    cover_path: a.cover_path,
-    title: cardEl.querySelector('.f-title').value.trim() || a.stem,
-    description: cardEl.querySelector('.f-desc').value,
-    tags,
+    cover_path: a.cover_path || null,
+    title: (d.title || '').trim() || a.stem,
+    description: d.description || '',
+    tags: parseTags(d.tagsText),
     extra,
-    platforms,
+    platforms: plats,
+    dry_run: isSafetyProtected(),
     platform_overrides: po,
   };
 }
 
-async function submitEnqueue(items, dryRun) {
-  for (const it of items) it.dry_run = dryRun;
-  const dedup = $('bulkDedup') ? $('bulkDedup').checked : true;
+async function scanAssets(mode = 'initial') {
+  const dir = $('scanDir').value.trim();
+  const rec = $('scanRecursive').checked;
   try {
-    const r = await api('/api/enqueue', 'POST', { items, force: !dedup });
-    let msg = `成功入队 ${r.created.length} 个任务` + (dedup ? '' : '（未去重）');
-    if (r.skipped.length) msg += `\n去重跳过 ${r.skipped.length} 个`;
-    if (r.rejected.length) msg += `\n校验拒绝:\n` + r.rejected.slice(0, 5).join('\n');
-    toast(msg);
-    if (r.rejected.length) setTimeout(() => alert('部分任务未入队：\n' + r.rejected.join('\n')), 100);
-    loadState();
-  } catch (e) { toast('入队失败: ' + e.message); }
+    const r = await api(`/api/scan?dir=${encodeURIComponent(dir)}&recursive=${rec}`);
+    const prevPaths = new Set(assets.map(a => a.video_path));
+    assets = r.items;
+    if (mode === 'initial') {
+      for (const a of assets) selected.add(a.video_path);
+    } else if (mode === 'manual') {
+      for (const a of assets) if (!prevPaths.has(a.video_path)) selected.add(a.video_path);
+    }
+    for (const a of assets) ensureDraft(a);
+    const alivePaths = new Set(assets.map(a => a.video_path));
+    if (mode !== 'refresh') {
+      for (const vp of [...selected]) if (!alivePaths.has(vp)) selected.delete(vp);
+    }
+    renderBulkPlatforms();
+    renderAssets();
+    renderEnqueueBtnText();
+  } catch (e) { toast('扫描失败: ' + e.message, 'error'); }
 }
 
-function enqueueSelected() {
-  const items = [];
-  document.querySelectorAll('.asset-card').forEach(card => {
-    const i = parseInt(card.dataset.idx, 10);
-    if (selected.has(assets[i].video_path)) items.push(collectAssetPayload(i, card));
+function filteredAssets() {
+  const kw = assetFilterText.trim().toLowerCase();
+  if (!kw) return assets;
+  return assets.filter(a => (a.display_name || '').toLowerCase().includes(kw) || (a.title || '').toLowerCase().includes(kw));
+}
+
+function renderBulkPlatforms() {
+  if (!bulkInited) {
+    for (const p of (appState.default_platforms.length ? appState.default_platforms : pluginNames())) bulkPlatforms.add(p);
+    bulkInited = true;
+  }
+  const sig = JSON.stringify([...bulkPlatforms]) + '|' + pluginNames().join(',');
+  const el = $('bulkPlatforms');
+  if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig;
+  el.innerHTML = pluginNames().map(p => {
+    const on = bulkPlatforms.has(p);
+    return `<label class="row" style="gap:3px"><input type="checkbox" class="bulk-plat-cb" value="${esc(p)}" ${on ? 'checked' : ''}> <span class="plat-tag ${esc(p)}">${esc(p)}</span></label>`;
+  }).join('');
+}
+
+function renderAssets() {
+  const list = filteredAssets();
+  $('assetCountBadge').textContent = `${selected.size}/${assets.length}`;
+  const box = $('assetList');
+  if (!assets.length) {
+    box.innerHTML = '<div class="muted small">该目录下未找到视频文件。可把视频和封面拖入此面板上传，或更换目录后点「扫描」。</div>';
+    return;
+  }
+  if (!list.length) { box.innerHTML = '<div class="muted small">没有匹配当前筛选条件的素材。</div>'; return; }
+  box.innerHTML = list.map(a => {
+    const i = assets.indexOf(a);
+    const d = ensureDraft(a);
+    const on = selected.has(a.video_path);
+    const isOpen = drawerState && drawerState.mode === 'asset' && drawerState.key === a.video_path;
+    const thumb = a.cover_url
+      ? `<img class="asset-thumb-sm" src="${a.cover_url}" loading="lazy" alt="">`
+      : `<div class="asset-thumb-none">无封面</div>`;
+    const platsHtml = pluginNames().map(p => d.platEnabled[p] ? `<span class="plat-tag ${esc(p)}">${esc(p)}</span>` : '').join(' ');
+    const badges = [];
+    if (!a.cover_path) badges.push('<span class="tag-warn">缺封面</span>');
+    if (d.dirty) badges.push('<span class="tag-dirty">草稿未存</span>');
+    if (a.warnings && a.warnings.length && (a.cover_path || d.title)) badges.push(`<span class="tag-warn" title="${esc(a.warnings.join('；'))}">提示${a.warnings.length}</span>`);
+    const sub = (a.rel_dir && a.rel_dir !== '.' ? a.rel_dir + '/' : '') + a.video_name;
+    return `<div class="asset-row ${isOpen ? 'active' : ''}" data-action="open-asset-drawer" data-vp="${esc(a.video_path)}">
+      <input type="checkbox" class="asset-check" data-idx="${i}" ${on ? 'checked' : ''} data-action-stop="1" title="勾选用于批量操作">
+      ${thumb}
+      <div class="asset-row-main">
+        <div class="asset-row-title" title="${esc(d.title)}">${esc(d.title || a.stem)}</div>
+        <div class="asset-row-sub" title="${esc(sub)}">${esc(sub)}</div>
+        <div class="row" style="gap:4px;margin-top:4px">${platsHtml} ${badges.join(' ')}</div>
+      </div>
+      <div class="asset-row-acts" data-action-stop="1">
+        <button class="sm" data-action="preview-video" data-idx="${i}">预览</button>
+        <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">入队</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function uploadFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  let okCount = 0;
+  for (const f of list) {
+    toast(`正在上传 ${f.name} ...`);
+    const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(`上传 ${f.name} 失败: ${j.detail || r.statusText}`, 'error'); }
+    else okCount++;
+  }
+  $('uploadInput').value = '';
+  if (okCount) {
+    // 上传后重新扫描并选中新出现的素材（保留已有勾选与未存草稿）
+    const prev = new Set(assets.map(a => a.video_path));
+    await scanAssets('refresh');
+    for (const a of assets) if (!prev.has(a.video_path)) { selected.add(a.video_path); drafts.set(a.video_path, makeDraftFromAsset(a)); }
+    renderAssets(); renderEnqueueBtnText();
+    toast(`已上传 ${okCount} 个文件到 inbox（已自动加入勾选）`, 'success');
+  }
+}
+
+// ---------- 入队前预检与入队 ----------
+async function precheckItems(items) {
+  return api('/api/precheck', 'POST', { items, force: !$('bulkDedup').checked });
+}
+
+async function enqueueFlow(targetAssets, successCloseDrawer = false) {
+  if (!targetAssets.length) return toast('请先勾选至少一个素材', 'error');
+  const items = targetAssets.map(a => draftToPayload(a, ensureDraft(a)));
+  const noPlat = targetAssets.filter((a, idx) => !items[idx].platforms.length);
+  if (noPlat.length) return toast(`${noPlat.length} 个素材未勾选任何目标平台（可在批量平台里勾选后点「应用平台到已选」，或在抽屉里勾选）`, 'error');
+
+  toast('正在预检素材与平台参数...');
+  let pre;
+  try { pre = await precheckItems(items); } catch (e) { return toast('预检失败: ' + e.message, 'error'); }
+
+  // 按 video_path+platform 精确判定，避免不同素材平台数不同导致索引错位
+  const validPairs = new Set(pre.items.filter(r => r.status === 'ok').map(r => r.video_path + '|' + r.platform));
+  const okItems = items.map(it => {
+    const plats = it.platforms.filter(p => validPairs.has(it.video_path + '|' + p));
+    return plats.length ? Object.assign({}, it, { platforms: plats }) : null;
+  }).filter(Boolean);
+
+  const s = pre.summary;
+  const itemsHtml = pre.items.map(r => {
+    const color = r.status === 'ok' ? (r.effective_dry_run ? '#4ade80' : '#fca5a5') : (r.status === 'skip' ? '#fbbf24' : '#f87171');
+    const stTxt = r.status === 'ok' ? (r.effective_dry_run ? '演练入队' : '真实发表') : (r.status === 'skip' ? '跳过' : '校验拒绝');
+    const wTxt = r.warnings.length ? `<div style="color:#fbbf24;font-size:11px;margin-top:2px">${esc(r.warnings.join('；'))}</div>` : '';
+    const rTxt = r.reason ? `<div style="color:${r.status === 'skip' ? '#fbbf24' : '#fca5a5'};font-size:11px;margin-top:2px">${esc(r.reason)}</div>` : '';
+    return `<span style="color:${color};font-weight:600">[${stTxt}]</span> <span class="plat-tag ${esc(r.platform)}">${esc(r.platform)}</span> ${esc(r.account)} · ${esc(r.title)}${wTxt}${rTxt}`;
   });
-  if (!items.length) return toast('请先勾选至少一个素材');
-  submitEnqueue(items, $('bulkDryRun').checked);
+
+  const danger = s.real_publish_now > 0;
+  const ok = await showConfirm({
+    title: danger ? `预检完成：确认将真实发表 ${s.real_publish_now} 个任务？` : '入队预检确认',
+    danger,
+    requireAck: danger,
+    confirmText: okItems.length ? `确认入队 ${okItems.length} 个任务` : '无可入队任务',
+    desc: `预检结果：通过 ${s.ok} 项，去重/规则跳过 ${s.skip} 项，校验拒绝 ${s.error} 项。` +
+      (s.worker_override === true ? '（Worker 当前为强制演练保护，即使标记正式也只会演练。）' : ''),
+    items: itemsHtml.slice(0, 40),
+    ackText: danger ? `我已核对发布账号、标题与平台，确认真实发表上述正式任务` : '',
+  });
+  if (!ok || !okItems.length) return;
+
+  try {
+    const r = await api('/api/enqueue', 'POST', { items: okItems, force: !$('bulkDedup').checked });
+    let msg = `成功入队 ${r.created.length} 个任务` + (r.created.length ? `（#${r.created.slice(0, 8).join(', #')}${r.created.length > 8 ? '...' : ''}）` : '');
+    if (r.skipped.length) msg += `；去重跳过 ${r.skipped.length} 个`;
+    if (r.rejected.length) msg += `\n入队时拒绝 ${r.rejected.length} 个：\n` + r.rejected.slice(0, 3).join('\n');
+    toast(msg, r.created.length ? 'success' : 'error');
+    if (okItems.length) {
+      // 入队后取消这些素材的勾选，方便继续挑下一批
+      for (const it of okItems) selected.delete(it.video_path);
+      renderAssets(); renderEnqueueBtnText();
+    }
+    await loadState(true);
+    if (successCloseDrawer) closeDrawer();
+  } catch (e) { toast('入队失败: ' + e.message, 'error'); }
 }
 
-function enqueueOne(i) {
-  const card = document.querySelector(`.asset-card[data-idx="${i}"]`);
-  submitEnqueue([collectAssetPayload(i, card)], $('bulkDryRun').checked);
+async function saveDraftsToYaml(targetAssets, closeAfter = false) {
+  if (!targetAssets.length) return toast('请先勾选要保存 YAML 的素材', 'error');
+  const lines = targetAssets.map(a => {
+    const d = ensureDraft(a);
+    const yp = `${a.stem}.yaml`;
+    const dir = a.video_path.replace(/[\\/][^\\/]+$/, '');
+    return `<div class="confirm-item"><b>${esc(d.title)}</b> <span class="muted small">[${pluginNames().filter(p => d.platEnabled[p]).join(', ') || '无平台'}]</span><div class="small muted" style="word-break:break-all">${esc(dir)}/${esc(yp)}</div></div>`;
+  }).join('');
+  const ok = await showConfirm({
+    title: `确认写回 ${targetAssets.length} 个 YAML 文件？`,
+    desc: '只写入各视频自己的同名配置文件（已存在的注释和未修改字段会保留；平台字段留空表示移除覆盖、跟随上级配置）。写回前原文件会自动备份到 data/yaml_backups/。',
+    items: [`<div class="small muted" style="margin-bottom:4px">将写入以下同名配置文件（保留注释与未改字段）：</div>` + lines],
+    confirmText: `确认写入 ${targetAssets.length} 个文件`,
+  });
+  if (!ok) return;
+  const payload = targetAssets.map(a => ({ video_path: a.video_path, fields: draftToYamlFields(ensureDraft(a)) }));
+  try {
+    const r = await api('/api/assets/save_yaml', 'POST', { items: payload });
+    let msg = `已保存 ${r.saved.length} 个 YAML 文件（原文件已备份）`;
+    if (r.errors.length) msg += `\n失败 ${r.errors.length} 个：\n` + r.errors.join('\n');
+    toast(msg, r.errors.length ? 'error' : 'success');
+    const savedPaths = new Set(r.saved.map(s => s.video_path));
+    await scanAssets('refresh');
+    for (const vp of savedPaths) {
+      const a = assets.find(x => x.video_path === vp);
+      if (a) drafts.set(vp, makeDraftFromAsset(a));
+    }
+    renderAssets(); renderEnqueueBtnText();
+    if (drawerState && drawerState.mode === 'asset' && savedPaths.has(drawerState.key)) openAssetDrawer(drawerState.key, true);
+  } catch (e) { toast('保存 YAML 失败: ' + e.message, 'error'); }
 }
 
-function previewAsset(i) {
-  const a = assets[i];
-  const covers = a.cover_previews && a.cover_previews.length ? a.cover_previews : (a.cover_url ? [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }] : []);
+// ---------- 右侧详情抽屉 ----------
+function openDrawerShell() {
+  $('drawerMask').classList.add('show');
+  $('drawer').classList.add('show');
+  document.body.classList.add('drawer-open');
+}
+function closeDrawer() {
+  drawerState = null;
+  drawerTaskForm = null;
+  $('drawerMask').classList.remove('show');
+  $('drawer').classList.remove('show');
+  document.body.classList.remove('drawer-open');
+  renderAssets();
+}
+
+function openAssetDrawer(vp, forceRebuild = false) {
+  const a = assets.find(x => x.video_path === vp);
+  if (!a) return;
+  drawerState = { mode: 'asset', key: vp };
+  const d = ensureDraft(a);
+  openDrawerShell();
+  $('drawerTitle').textContent = a.display_name || a.video_name;
+  $('drawerSub').textContent = a.video_path;
+  renderAssets();
+
+  const covers = a.cover_previews && a.cover_previews.length ? a.cover_previews : (a.cover_url ? [{ label: '封面', url: a.cover_url, name: a.cover_name, path: a.cover_path }] : []);
   const strip = covers.length
-    ? `<div style="margin-top:10px"><div class="small muted">点击封面看大图：</div><div class="cover-strip">${covers.map((c, ci) =>
-        `<div class="cover-mini" onclick="previewCoverByIdx(${i}, ${ci})"><img src="${c.url}" alt="${esc(c.label)}"><span>${esc(c.label)}</span></div>`).join('')}</div></div>`
-    : '';
-  $('modalTitle').textContent = a.video_name;
-  $('modalBody').innerHTML = `
-    <video controls autoplay src="${a.video_url}"></video>
-    <div class="panel-bd preview-info">
-      <p class="small"><b>路径：</b>${esc(a.video_path)}</p>
-      <p class="small"><b>默认识别标题：</b>${esc(a.title)}</p>
-      <p class="small"><b>标签：</b>${esc((a.tags || []).join(', '))}</p>
-      <p class="small"><b>简介：</b></p>
-      <p class="small" style="white-space:pre-wrap">${esc(a.description || '（无）')}</p>
-      ${strip}
-    </div>`;
-  openModal();
-}
+    ? `<div class="cover-strip">${covers.map((c, ci) => `<div class="cover-mini" data-action="preview-cover" data-vp="${esc(vp)}" data-ci="${ci}" title="${esc(c.path || '')}"><img src="${c.url}" alt=""><span>${esc(c.label)}</span></div>`).join('')}</div>`
+    : '<div class="small muted">无封面（将使用平台自动截帧）</div>';
 
-function previewCoverByIdx(i, ci) {
-  const a = assets[i];
-  const covers = (a.cover_previews && a.cover_previews.length) ? a.cover_previews : [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }];
-  const c = covers[ci] || covers[0];
-  if (!c) return;
-  $('modalTitle').textContent = `封面预览 · ${c.label}`;
-  $('modalBody').innerHTML = `
-    <div class="preview-stage">
-      <img src="${c.url}" alt="${esc(c.label)}" onload="const el=document.getElementById('coverDim'); if(el) el.textContent=this.naturalWidth+' × '+this.naturalHeight+' px'">
+  const platHtml = pluginNames().map(p => {
+    const ov = d.platOv[p] || {};
+    const accs = appState.accounts.filter(x => x.platform === p);
+    const accOpts = `<option value="">默认账号</option>` + accs.map(ac => `<option value="${esc(ac.name)}" ${ov.account === ac.name ? 'selected' : ''}>${esc(ac.name)}</option>`).join('');
+    let ovFields = '';
+    if (p === 'douyin') {
+      ovFields = `
+        <div class="grid2">
+          <div class="field"><label>抖音专属标题</label><input type="text" data-df="plat.title" data-plat="${p}" value="${esc(ov.title)}"></div>
+          <div class="field"><label>抖音追加话题（逗号分隔）</label><input type="text" data-df="plat.tags" data-plat="${p}" value="${esc(ov.tags)}"></div>
+          <div class="field"><label>抖音自主声明</label><input type="text" list="dlDyDecl" data-df="plat.declaration" data-plat="${p}" value="${esc(ov.declaration)}" placeholder="留空跟随配置/不改动"></div>
+          <div class="field"><label>抖音指定账号</label><select data-df="plat.account" data-plat="${p}">${accOpts}</select></div>
+        </div>`;
+    } else if (p === 'bilibili') {
+      ovFields = `
+        <div class="grid2">
+          <div class="field"><label>B站专属标题（≤80字）</label><input type="text" data-df="plat.title" data-plat="${p}" value="${esc(ov.title)}"></div>
+          <div class="field"><label>B站追加话题</label><input type="text" data-df="plat.tags" data-plat="${p}" value="${esc(ov.tags)}"></div>
+          <div class="field"><label>B站分区（如：日常）</label><input type="text" data-df="plat.category" data-plat="${p}" value="${esc(ov.category)}"></div>
+          <div class="field"><label>B站创作声明</label><input type="text" list="dlBiDecl" data-df="plat.declaration" data-plat="${p}" value="${esc(ov.declaration)}"></div>
+          <div class="field"><label>B站版权</label>
+            <select data-df="plat.copyright" data-plat="${p}">
+              <option value="" ${!ov.copyright ? 'selected' : ''}>留空（跟随配置）</option>
+              <option value="1" ${ov.copyright === '1' ? 'selected' : ''}>原创</option>
+              <option value="2" ${ov.copyright === '2' ? 'selected' : ''}>转载</option>
+            </select>
+          </div>
+          <div class="field"><label>B站指定账号</label><select data-df="plat.account" data-plat="${p}">${accOpts}</select></div>
+          <div class="field" style="grid-column:span 2"><label>B站转载来源 URL</label><input type="text" data-df="plat.source" data-plat="${p}" value="${esc(ov.source)}"></div>
+        </div>`;
+    }
+    return `<div class="plat-block">
+      <div class="row" style="justify-content:space-between">
+        <label class="row" style="color:var(--text);font-weight:600;gap:6px"><input type="checkbox" data-df="platEnabled" data-plat="${p}" ${d.platEnabled[p] ? 'checked' : ''}> 发布到 <span class="plat-tag ${esc(p)}">${esc(p)}</span></label>
+        <span class="small muted">留空项自动沿用批量默认 / YAML</span>
+      </div>
+      ${ovFields}
+    </div>`;
+  }).join('');
+
+  $('drawerBody').innerHTML = `
+    <div class="small muted" style="margin-bottom:8px">
+      配置继承（低→高）：${a.meta_sources && a.meta_sources.length ? esc(a.meta_sources.join(' → ')) : '仅全局默认 / 文件名自动配对'}
+      ${a.warnings && a.warnings.length ? `<div class="small" style="color:#fbbf24;margin-top:4px">提示：${esc(a.warnings.join('；'))}</div>` : ''}
     </div>
-    <div class="panel-bd small preview-info">
-      <p><b>尺寸：</b><span id="coverDim">读取中...</span></p>
-      <p><b>文件名：</b>${esc(c.name)}</p>
-      <p style="word-break:break-all"><b>路径：</b>${esc(c.path || '')}</p>
+    <video controls preload="metadata" src="${a.video_url}" style="width:100%;max-height:240px;background:#000;border-radius:8px"></video>
+    <div class="small muted" style="margin-top:8px">已配对封面（点击看大图）：</div>
+    ${strip}
+    <div class="field" style="margin-top:10px">
+      <label>默认标题 <span id="titleLenHint" class="small muted" style="float:right"></span></label>
+      <input type="text" data-df="title" value="${esc(d.title)}">
+    </div>
+    <div class="field"><label>默认标签（逗号分隔，不带 #）</label><input type="text" data-df="tagsText" value="${esc(d.tagsText)}"></div>
+    <div class="field"><label>默认简介</label><textarea data-df="description" style="min-height:88px">${esc(d.description)}</textarea></div>
+    <div class="small muted" style="margin:10px 0 6px;font-weight:600">目标平台与按平台覆盖</div>
+    ${platHtml}
+  `;
+
+  $('drawerFooter').innerHTML = `
+    <div class="row" style="gap:5px">
+      <button class="sm" data-action="reset-asset-draft" title="放弃当前未存草稿，恢复为扫描到的 YAML 值">还原草稿</button>
+      <button class="sm" data-action="save-one-yaml">保存到 YAML</button>
+    </div>
+    <div class="row" style="gap:6px">
+      <button class="sm" data-action="precheck-one">预检</button>
+      <button class="${isSafetyProtected() ? 'primary' : 'danger-solid'}" data-action="enqueue-one-drawer">加入队列</button>
     </div>`;
-  openModal();
+  updateAssetTitleHint();
 }
 
-function openModal() {
-  $('modalMask').classList.add('show');
+function updateAssetTitleHint() {
+  if (!drawerState || drawerState.mode !== 'asset') return;
+  const a = assets.find(x => x.video_path === drawerState.key);
+  if (!a) return;
+  const d = ensureDraft(a);
+  const len = (d.title || '').trim().length;
+  const el = $('titleLenHint');
+  if (el) el.innerHTML = `<span style="color:${len > 80 ? '#f87171' : len > 30 ? '#fbbf24' : '#4ade80'}">${len} 字${len > 30 ? (len > 80 ? '（超 B站 80 字上限）' : '（超 30 字，抖音将截断）') : ''}</span>`;
 }
 
+function updateTaskTitleHint(len) {
+  const el = $('tTitleLenHint');
+  if (el) el.innerHTML = `<span style="color:${len > 80 ? '#f87171' : len > 30 ? '#fbbf24' : '#4ade80'}">${len} 字</span>`;
+}
+
+function openTaskDrawer(id, rebuildForm = true) {
+  const t = (appState.tasks || []).find(x => x.id === id);
+  if (!t) return toast('未找到该任务（可能已被清理或超出加载条数）', 'error');
+  drawerState = { mode: 'task', key: id };
+  openDrawerShell();
+  if (rebuildForm || !drawerTaskForm) {
+    const ex = t.extra || {};
+    drawerTaskForm = {
+      title: t.title || '', description: t.description || '',
+      tagsText: Array.isArray(t.tags) ? t.tags.join(', ') : String(t.tags || ''),
+      cover_path: t.cover_path || '',
+      declaration: ex.declaration || '', category: ex.category || '',
+      copyright: ex.copyright ? String(ex.copyright) : '', source: ex.source || '',
+      dry_run: !!t.dry_run,
+      origExtra: Object.assign({}, ex),
+    };
+  }
+  renderTaskDrawer(t);
+}
+
+function renderTaskDrawer(t) {
+  const f = drawerTaskForm;
+  const running = t.status === 'running';
+  const ro = running ? 'disabled' : '';
+  const exUpdates = drawerTaskForm;
+  let platFields = `<div class="field"><label>${esc(t.platform)} 创作声明 declaration</label><input type="text" list="${t.platform === 'douyin' ? 'dlDyDecl' : 'dlBiDecl'}" data-tf="declaration" value="${esc(f.declaration)}" ${ro}></div>`;
+  if (t.platform === 'bilibili') {
+    platFields += `
+      <div class="grid2">
+        <div class="field"><label>B站分区 category</label><input type="text" data-tf="category" value="${esc(f.category)}" ${ro}></div>
+        <div class="field"><label>B站版权 copyright</label>
+          <select data-tf="copyright" ${ro}>
+            <option value="" ${!f.copyright ? 'selected' : ''}>默认（1 原创）</option>
+            <option value="1" ${f.copyright === '1' ? 'selected' : ''}>1 原创</option>
+            <option value="2" ${f.copyright === '2' ? 'selected' : ''}>2 转载</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:span 2"><label>B站转载来源 source</label><input type="text" data-tf="source" value="${esc(f.source)}" ${ro}></div>
+      </div>`;
+  }
+  const modeBadge = t.dry_run ? '<span class="badge" style="color:#fbbf24">入队标记：演练 DRY</span>' : '<span class="badge" style="color:#4ade80">入队标记：正式</span>';
+  const overrideNote = appState.worker?.opts?.dry_run_override === true
+    ? '<div class="small" style="color:#4ade80;margin-top:4px">● 当前 Worker 强制演练保护开启中：无论下面怎么设置，下一个领取的任务都只演练。</div>'
+    : appState.worker?.opts?.dry_run_override === false
+      ? '<div class="small" style="color:#f87171;margin-top:4px">● 当前 Worker 被设置为「强制正式」，会覆盖任务自身的演练标记！</div>'
+      : '';
+
+  $('drawerTitle').textContent = `任务 #${t.id} · ${t.title}`;
+  $('drawerSub').textContent = `${t.platform} / ${t.account} ｜ ${t.video_path}`;
+  $('drawerBody').innerHTML = `
+    <div class="row" style="margin-bottom:8px;gap:6px">
+      <span class="st-pill st-${t.status}">${t.status}</span>
+      <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span>
+      ${modeBadge}
+    </div>
+    ${overrideNote}
+    <div class="small muted" style="margin:8px 0;line-height:1.7">
+      进度：${esc(t.step || '-')}（${t.status === 'success' ? 100 : (t.progress || 0)}%）｜ 尝试 ${t.attempts}/${t.max_attempts} 次<br>
+      创建：${fmtTime(t.created_at)} ｜ 开始：${fmtTime(t.started_at)} ｜ 结束：${fmtTime(t.finished_at)}
+      ${t.result_message ? `<br>结果：<span style="color:#86efac">${esc(t.result_message)}</span>` : ''}
+      ${t.result_url ? `<br>链接：<a href="${esc(t.result_url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(t.result_url)}</a>` : ''}
+    </div>
+    ${t.error ? `<label>错误信息</label><pre class="err-pre">${esc(t.error)}</pre>` : ''}
+    ${t.screenshot ? `<div style="margin:8px 0"><button class="sm" data-action="task-shot-modal" data-id="${t.id}">查看结果截图大图</button></div>` : ''}
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+    <div class="small muted" style="margin-bottom:8px">${running ? '任务正在执行中，参数只读不可改。' : '可直接修改下方参数：「保存修改」会写回该条任务记录（等待中的任务立即按新参数排队）；终态任务可「保存并重新入队」。'}</div>
+    <div class="field"><label>标题 <span id="tTitleLenHint" style="float:right"></span></label><input type="text" data-tf="title" value="${esc(f.title)}" ${ro}></div>
+    <div class="field"><label>标签（逗号分隔）</label><input type="text" data-tf="tagsText" value="${esc(f.tagsText)}" ${ro}></div>
+    <div class="field"><label>简介</label><textarea data-tf="description" ${ro}>${esc(f.description)}</textarea></div>
+    <div class="field"><label>封面路径（留空用平台截帧/默认封面）</label><input type="text" data-tf="cover_path" value="${esc(f.cover_path)}" ${ro}></div>
+    ${platFields}
+    <label class="row" style="margin-top:6px"><input type="checkbox" data-tf="dry_run" ${f.dry_run ? 'checked' : ''} ${ro}> 该任务标记为演练模式（只填不发）</label>
+    <div class="row" style="margin-top:14px;gap:6px">
+      <button class="sm" data-action="task-video-preview" data-vp="${esc(t.video_path)}">预览原视频</button>
+      <button class="sm" data-action="set-task-live" data-id="${t.id}">设为实时画面</button>
+    </div>
+  `;
+  updateTaskTitleHint((f.title || '').length);
+
+  const dryEff = appState.worker?.opts?.dry_run_override === true ? true : (appState.worker?.opts?.dry_run_override === false ? false : f.dry_run);
+  $('drawerFooter').innerHTML = running
+    ? `<div class="small muted">任务执行中</div><div class="row"><button class="danger sm" data-action="delete-one-task" data-id="${t.id}" disabled>删除记录</button></div>`
+    : `<div class="row" style="gap:5px">
+        ${t.status === 'pending' ? `<button class="danger sm" data-action="cancel-one-task" data-id="${t.id}">取消排队</button>` : `<button class="sm" data-action="retry-one-task" data-id="${t.id}">直接重试</button>`}
+        <button class="danger sm" data-action="delete-one-task" data-id="${t.id}">删除记录</button>
+      </div>
+      <div class="row" style="gap:6px">
+        ${t.status === 'pending'
+          ? `<button class="primary" data-action="save-task" data-requeue="false">保存修改（立即生效）</button>`
+          : `<button class="sm" data-action="save-task" data-requeue="false">仅保存到记录</button>
+             <button class="${dryEff ? 'primary' : 'danger-solid'}" data-action="save-task" data-requeue="true">保存并重新入队</button>`}
+      </div>`;
+}
+
+function buildTaskUpdateBody() {
+  const f = drawerTaskForm;
+  const extra_updates = {};
+  const clear_extra_keys = [];
+  for (const k of ['declaration', 'category', 'copyright', 'source']) {
+    let v = String(f[k] ?? '').trim();
+    if (v) extra_updates[k] = k === 'copyright' ? parseInt(v, 10) : v;
+    else clear_extra_keys.push(k);
+  }
+  return {
+    title: f.title.trim(), description: f.description, tags: parseTags(f.tagsText),
+    cover_path: f.cover_path.trim() || null, extra_updates, clear_extra_keys, dry_run: f.dry_run,
+  };
+}
+
+async function saveTaskFromDrawer(requeue) {
+  if (!drawerState || drawerState.mode !== 'task' || !drawerTaskForm) return;
+  const id = drawerState.key;
+  const body = Object.assign({ id, requeue: !!requeue }, buildTaskUpdateBody());
+  if (requeue) {
+    const t = (appState.tasks || []).find(x => x.id === id);
+    const ov = appState.worker?.opts?.dry_run_override;
+    const effDry = ov === true ? true : ov === false ? false : body.dry_run;
+    const ok = await showConfirm({
+      title: effDry ? `确认修改任务 #${id} 并重新排队（演练）？` : `确认修改任务 #${id} 并重新正式发表？`,
+      danger: !effDry, requireAck: !effDry,
+      desc: effDry ? '该任务将重置为等待状态重新排队，执行时只填表单不点发布。' : 'Worker 当前未强制演练保护，该任务重新领取后将真实发表到平台！',
+      items: [
+        `平台 / 账号：<b>${esc(t?.platform || '')}</b> / <b>${esc(t?.account || '')}</b>`,
+        `标题：<b>${esc(body.title)}</b>`,
+        `标签：${esc(body.tags.join(', ') || '（无）')}`,
+        `执行方式：<b style="color:${effDry ? '#4ade80' : '#f87171'}">${effDry ? '演练（不真发）' : '正式发表（会真发！）'}</b>`,
+      ],
+      ackText: effDry ? '' : '我已核对账号与标题，确认重新正式发表',
+      confirmText: effDry ? '确认保存并排入队列' : '确认重新正式发表',
+    });
+    if (!ok) return;
+  }
+  try {
+    const r = await api('/api/tasks/update', 'POST', body);
+    toast(r.message, 'success');
+    await loadState(true);
+    if (drawerState && drawerState.mode === 'task' && drawerState.key === id) {
+      const t = (appState.tasks || []).find(x => x.id === id);
+      if (t) openTaskDrawer(id, true);
+    }
+  } catch (e) { toast('保存失败: ' + e.message, 'error'); }
+}
+
+// ---------- 队列渲染与操作 ----------
+const STATUS_NAMES = { pending: '等待中', running: '执行中', success: '成功', failed: '失败', canceled: '已取消' };
+
+function renderStatChips() {
+  const c = appState.counts || {};
+  const defs = [['', '全部', (c.pending||0)+(c.running||0)+(c.success||0)+(c.failed||0)+(c.canceled||0)],
+    ['pending', '等待中', c.pending||0], ['running', '执行中', c.running||0], ['success', '成功', c.success||0], ['failed', '失败', c.failed||0], ['canceled', '已取消', c.canceled||0]];
+  const sig = filterStatus + '|' + JSON.stringify(defs);
+  if (sig === lastCountsSig) return;
+  lastCountsSig = sig;
+  $('statChips').innerHTML = defs.map(([k, label, n]) =>
+    `<div class="chip ${filterStatus === k ? 'active' : ''}" data-action="set-filter" data-status="${k}">${label} ${n}</div>`).join('');
+  $('taskTotalBadge').textContent = String(defs[0][2]);
+}
+
+function renderTaskPlatFilter() {
+  const sel = $('taskPlatFilter');
+  const opts = ['<option value="">全部平台</option>', ...pluginNames().map(p => `<option value="${esc(p)}">${esc(p)}</option>`)].join('');
+  if (sel.dataset.sig !== opts) { sel.dataset.sig = opts; sel.innerHTML = opts; }
+  sel.value = taskPlatFilterVal;
+}
+
+function visibleTasks() {
+  let list = appState.tasks || [];
+  if (filterStatus) list = list.filter(t => t.status === filterStatus);
+  if (taskPlatFilterVal) list = list.filter(t => t.platform === taskPlatFilterVal);
+  const kw = taskSearchText.trim().toLowerCase();
+  if (kw) list = list.filter(t => (`${t.id} ${t.title} ${t.account} ${t.video_path}`).toLowerCase().includes(kw));
+  return list;
+}
+
+function taskCardSig() {
+  const list = visibleTasks();
+  return JSON.stringify(list.map(t => [t.id, t.status, t.progress, t.step, t.error, t.attempts, t.title, t.dry_run, t.result_message, !!t.screenshot, selected.size, [...taskSelected].sort((a,b)=>a-b)]))
+    + '|' + (isSafetyProtected() ? 's' : 'l');
+}
+
+function renderTasks() {
+  renderStatChips();
+  renderTaskPlatFilter();
+  const sig = taskCardSig();
+  if (sig !== lastTaskSig) {
+    lastTaskSig = sig;
+    const list = visibleTasks();
+    const box = $('taskList');
+    if (!list.length) {
+      box.innerHTML = '<div class="muted small">当前筛选条件下没有任务。</div>';
+    } else {
+      box.innerHTML = list.map(t => {
+        const pct = t.status === 'success' ? 100 : (t.progress || 0);
+        const ov = appState.worker?.opts?.dry_run_override;
+        const effDry = ov === true ? true : ov === false ? false : t.dry_run;
+        const modeTag = effDry ? '<span class="badge" style="color:#fbbf24;font-size:10px;padding:1px 6px">演练</span>' : '<span class="badge" style="color:#4ade80;font-size:10px;padding:1px 6px">正式</span>';
+        const checked = taskSelected.has(t.id);
+        const errLine = t.error ? `<div class="small ellipsis" style="color:#f87171;margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
+        return `<div class="task-card ${t.status} ${checked ? 'selected' : ''}" data-task-row="${t.id}" data-action="open-task-drawer" data-id="${t.id}">
+          <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap">
+            <div class="row" style="gap:6px;min-width:0;flex-wrap:nowrap">
+              <input type="checkbox" class="task-check" data-id="${t.id}" data-action-stop="1" ${checked ? 'checked' : ''} style="flex-shrink:0">
+              <b>#${t.id}</b>
+              <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span>
+              <span class="muted small ellipsis" style="max-width:95px" title="${esc(t.account)}">${esc(t.account)}</span>
+              ${modeTag}
+            </div>
+            <span class="st-label-${t.status} small" style="font-weight:600">${STATUS_NAMES[t.status] || t.status}</span>
+          </div>
+          <div class="ellipsis" style="margin:5px 0 2px;font-weight:600" title="${esc(t.title)}">${esc(t.title)}</div>
+          <div class="progress-track"><div class="progress-bar" data-role="bar" style="width:${pct}%"></div></div>
+          <div class="row" style="justify-content:space-between;gap:6px">
+            <div class="small muted ellipsis" data-role="step" style="flex:1" title="${esc(t.step || '')}">${esc(t.step || (t.status === 'pending' ? '排队等待' : '-'))} · ${pct}% · 尝试 ${t.attempts}/${t.max_attempts}</div>
+            <div class="row" style="gap:4px" data-action-stop="1">
+              ${t.status === 'pending' ? `<button class="sm danger" data-action="cancel-one-task" data-id="${t.id}">取消</button>` : ''}
+              ${['failed','canceled','success'].includes(t.status) ? `<button class="sm" data-action="retry-one-task" data-id="${t.id}">重试</button>` : ''}
+            </div>
+          </div>
+          ${errLine}
+        </div>`;
+      }).join('');
+    }
+  }
+  const selAll = $('taskSelectAll');
+  const visIds = visibleTasks().map(t => t.id);
+  const selVis = visIds.filter(id => taskSelected.has(id)).length;
+  selAll.checked = visIds.length > 0 && selVis === visIds.length;
+  selAll.indeterminate = selVis > 0 && selVis < visIds.length;
+  $('selTaskCount').textContent = String(taskSelected.size);
+  renderLiveOptions();
+}
+
+function renderLiveOptions() {
+  const running = (appState.tasks || []).filter(t => t.status === 'running');
+  const sig = running.map(t => `${t.id}:${t.platform}`).join(',') + '|' + (liveTaskId || '');
+  if (sig === lastLiveOptSig) return;
+  lastLiveOptSig = sig;
+  const sel = $('liveTaskSelect');
+  const cur = liveTaskId ? String(liveTaskId) : '';
+  sel.innerHTML = running.length
+    ? running.map(t => `<option value="${t.id}" ${String(t.id) === cur ? 'selected' : ''}>#${t.id} ${esc(t.platform)}</option>`).join('')
+    : '<option value="">空闲中（显示最近画面）</option>';
+  if (running.length && !cur) liveTaskId = running[0].id;
+}
+
+function fmtTime(ts) { if (!ts) return '-'; return new Date(ts * 1000).toLocaleString('zh-CN', { hour12: false }); }
+
+async function retryTasks(ids, allFailed = false) {
+  const rows = allFailed ? (appState.tasks || []).filter(t => t.status === 'failed') : (appState.tasks || []).filter(t => ids.includes(t.id) && t.status !== 'running');
+  if (!rows.length) return toast('没有可重试的任务（执行中的任务不能重试）');
+  const ov = appState.worker?.opts?.dry_run_override;
+  const effDry = t => ov === true ? true : ov === false ? false : t.dry_run;
+  const realCnt = rows.filter(t => !effDry(t)).length;
+  const ok = await showConfirm({
+    title: realCnt > 0 ? `确认重新入队 ${rows.length} 个任务（含 ${realCnt} 个正式发表）？` : `确认重新入队 ${rows.length} 个任务？`,
+    danger: realCnt > 0, requireAck: realCnt > 0,
+    desc: '选中的非执行中任务将重置为等待状态、尝试次数清零，按队列顺序执行。' + (ov === true ? '当前 Worker 强制演练保护开启，所有任务实际只会演练。' : ''),
+    items: rows.slice(0, 12).map(t => `#${t.id} <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span> ${esc(t.title)} <b style="color:${effDry(t) ? '#4ade80' : '#f87171'}">(${effDry(t) ? '演练' : '正式发表'})</b>`),
+    ackText: realCnt > 0 ? `我确认允许上述 ${realCnt} 个正式任务真实发表` : '',
+    confirmText: '确认重新入队',
+  });
+  if (!ok) return;
+  try {
+    const r = await api('/api/tasks/retry', 'POST', { ids: allFailed ? [] : rows.map(t => t.id), all_failed: allFailed });
+    toast(`已重新入队 ${r.count} 个任务`, 'success');
+    taskSelected.clear();
+    loadState(true);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function cancelTasks(ids) {
+  const rows = (appState.tasks || []).filter(t => ids.includes(t.id) && t.status === 'pending');
+  if (!rows.length) return toast('所选任务中没有处于「等待中」的任务可取消');
+  const ok = await showConfirm({
+    title: `确认取消 ${rows.length} 个等待中的任务？`,
+    desc: '取消后任务标记为「已取消」，不会被执行（之后仍可重试）。',
+    items: rows.slice(0, 12).map(t => `#${t.id} ${esc(t.title)} [${esc(t.platform)}]`),
+    confirmText: '确认取消',
+  });
+  if (!ok) return;
+  try { const r = await api('/api/tasks/cancel', 'POST', { ids: rows.map(t => t.id) }); toast(`已取消 ${r.count} 个任务`, 'success'); loadState(true); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteTasks(ids) {
+  const rows = (appState.tasks || []).filter(t => ids.includes(t.id) && t.status !== 'running');
+  if (!rows.length) return toast('所选任务均在执行中，不能删除记录');
+  const skippedRun = ids.length - rows.length;
+  const ok = await showConfirm({
+    title: `确认删除 ${rows.length} 条任务记录？`,
+    danger: true, requireAck: true,
+    desc: `只删除 SQLite 数据库里的任务历史记录，绝不删除或移动任何视频、封面、YAML 文件。${skippedRun > 0 ? `（另有 ${skippedRun} 个执行中任务将自动跳过）` : ''}`,
+    items: rows.slice(0, 15).map(t => `#${t.id} [${STATUS_NAMES[t.status]}] ${esc(t.title)}`),
+    ackText: `确认删除这 ${rows.length} 条历史记录（不删除本地文件）`,
+    confirmText: '确认删除记录',
+  });
+  if (!ok) return;
+  try {
+    const r = await api('/api/tasks/delete', 'POST', { ids: rows.map(t => t.id) });
+    toast(`已删除 ${r.count} 条任务记录`, 'success');
+    for (const id of rows.map(t => t.id)) taskSelected.delete(id);
+    if (drawerState && drawerState.mode === 'task' && rows.some(t => t.id === drawerState.key)) closeDrawer();
+    loadState(true);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 预览弹窗 & 实时画面 ----------
+function openModal() { $('modalMask').classList.add('show'); }
+function closeModal() {
+  liveModalOpen = false; modalStreamTaskId = null;
+  $('modalBody').innerHTML = '';
+  $('modalMask').classList.remove('show', 'maximized');
+  $('btnModalMax').textContent = '放大';
+}
 function toggleModalMax() {
-  const m = $('modalMask');
-  const on = !m.classList.contains('maximized');
-  m.classList.toggle('maximized', on);
+  const on = !$('modalMask').classList.contains('maximized');
+  $('modalMask').classList.toggle('maximized', on);
   $('btnModalMax').textContent = on ? '还原' : '放大';
 }
-
 function toggleLiveMax(force) {
   const p = $('livePanel');
   const on = typeof force === 'boolean' ? force : !p.classList.contains('live-maximized');
@@ -682,138 +1414,75 @@ function toggleLiveMax(force) {
   $('btnLiveMax').textContent = on ? '还原' : '放大';
 }
 
-function previewLive() {
-  const tid = activeLiveStreamTaskId();
-  if (!tid && !liveCurrentPath) return toast('当前还没有可预览的实时画面');
-  liveModalOpen = true;
-  modalStreamTaskId = null;
-  $('modalTitle').textContent = tid ? '实时执行画面预览（视频流）' : '实时执行画面预览';
-  const src = tid ? liveStreamUrl(tid) : (mediaUrl(liveCurrentPath) + '&t=' + Date.now());
-  const tip = tid
-    ? '当前为实时视频流（浏览器原生画面帧流式传输，非截图）；点右上角“放大”可铺满屏幕（非全屏）。'
-    : '此处随任务执行自动刷新最新截图；点右上角“放大”可铺满屏幕（非全屏）。';
+function previewAssetVideo(i) {
+  const a = assets[i];
+  if (!a) return;
+  $('modalTitle').textContent = a.video_name;
   $('modalBody').innerHTML = `
-    <div class="preview-stage">
-      <img id="modalLiveImg" data-mode="${tid ? 'stream' : 'shot'}" src="${src}" alt="实时画面预览"
-           onerror="onModalStreamError(${tid || 0})">
-    </div>
+    <video controls autoplay src="${a.video_url}"></video>
     <div class="panel-bd small preview-info">
-      <div>画面源：<span id="modalLiveDim">${tid ? '实时视频流' : '任务截图'}</span></div>
-      <div id="modalLiveCaption" style="margin-top:4px">${tid ? `实时视频流预览（任务 #${tid}，${liveQualityLabel()}）` : esc(liveCurrentCaption || '')}</div>
-      <div class="muted" style="margin-top:4px">${tip}</div>
+      <p><b>路径：</b>${esc(a.video_path)}</p>
+      <p><b>默认识别标题：</b>${esc(ensureDraft(a).title)}</p>
     </div>`;
-  if (tid) modalStreamTaskId = tid;
   openModal();
 }
-
-function closeModal() {
-  liveModalOpen = false;
-  modalStreamTaskId = null;
-  $('modalBody').innerHTML = '';
-  $('modalMask').classList.remove('show', 'maximized');
-  $('btnModalMax').textContent = '放大';
+function previewVideoPath(vp) {
+  $('modalTitle').textContent = vp;
+  $('modalBody').innerHTML = `<video controls autoplay src="${mediaUrl(vp)}"></video><div class="panel-bd small muted">${esc(vp)}</div>`;
+  openModal();
 }
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  if ($('modalMask').classList.contains('show')) closeModal();
-  else if ($('livePanel').classList.contains('live-maximized')) toggleLiveMax(false);
-});
-
-function renderStatChips() {
-  const c = appState.counts || {};
-  const defs = [['', '全部', (c.pending||0)+(c.running||0)+(c.success||0)+(c.failed||0)+(c.canceled||0)],
-    ['pending', '等待中', c.pending||0], ['running', '执行中', c.running||0], ['success', '成功', c.success||0], ['failed', '失败', c.failed||0], ['canceled', '已取消', c.canceled||0]];
-  $('statChips').innerHTML = defs.map(([k, label, n]) =>
-    `<div class="chip ${filterStatus === k ? 'active' : ''}" onclick="setFilter('${k}')">${label} ${n}</div>`).join('');
+function previewCoverByIdx(i, ci) {
+  const a = assets[i];
+  if (!a) return;
+  const covers = (a.cover_previews && a.cover_previews.length) ? a.cover_previews : [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }];
+  const c = covers[ci] || covers[0];
+  if (!c) return;
+  $('modalTitle').textContent = `封面预览 · ${c.label}`;
+  $('modalBody').innerHTML = `
+    <div class="preview-stage"><img src="${c.url}" alt="${esc(c.label)}" onload="const el=document.getElementById('coverDim'); if(el) el.textContent=this.naturalWidth+' × '+this.naturalHeight+' px'"></div>
+    <div class="panel-bd small preview-info"><p><b>尺寸：</b><span id="coverDim">读取中...</span></p><p style="word-break:break-all"><b>文件：</b>${esc(c.name)} ｜ <b>路径：</b>${esc(c.path || '')}</p></div>`;
+  openModal();
 }
-
-function setFilter(s) { filterStatus = s; renderStatChips(); renderTasks(); }
-
-function fmtTime(ts) { if (!ts) return '-'; const d = new Date(ts * 1000); return d.toTimeString().slice(0, 8); }
-
-function renderTasks() {
-  let list = appState.tasks || [];
-  if (filterStatus) list = list.filter(t => t.status === filterStatus);
-  if (!list.length) { $('taskList').innerHTML = '<div class="muted small">当前筛选下暂无任务</div>'; return; }
-  $('taskList').innerHTML = list.map(t => {
-    const pct = t.status === 'success' ? 100 : (t.progress || 0);
-    const modeTag = t.dry_run ? '<span class="badge" style="color:#fbbf24">演练 DRY</span>' : '<span class="badge" style="color:#4ade80">正式</span>';
-    return `<div class="task-card ${t.status}" data-task-row="${t.id}">
-      <div class="row" style="justify-content:space-between">
-        <div class="row">
-          <b>#${t.id}</b>
-          <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span>
-          <span class="muted small">${esc(t.account)}</span>
-          ${modeTag}
-        </div>
-        <span class="st-pill st-${t.status}">${t.status}</span>
-      </div>
-      <div style="margin:6px 0;font-weight:600">${esc(t.title)}</div>
-      <div class="progress-track"><div class="progress-bar" data-role="bar" style="width:${pct}%"></div></div>
-      <div class="small muted" data-role="step">步骤: ${esc(t.step || '-')} | 进度: ${pct}% | 尝试 ${t.attempts}/${t.max_attempts} | 创建 ${fmtTime(t.created_at)}</div>
-      ${t.error ? `<div class="small" style="color:#f87171;margin-top:5px;white-space:pre-wrap">错误: ${esc(t.error)}</div>` : ''}
-      ${t.result_message ? `<div class="small" style="color:#86efac;margin-top:4px">${esc(t.result_message)}</div>` : ''}
-      <div class="row" style="margin-top:8px;justify-content:flex-end">
-        ${t.screenshot ? `<button onclick="showTaskScreenshot(${t.id})">查看结果截图</button>` : ''}
-        <button onclick="showTaskLive(${t.id})">设为实时画面</button>
-        ${t.status === 'pending' ? `<button class="danger" onclick="cancelTask(${t.id})">取消</button>` : ''}
-        ${['failed','canceled','success'].includes(t.status) ? `<button onclick="retryTasks([${t.id}])">重新入队</button>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-  renderLiveOptions();
-}
-
-function renderLiveOptions() {
-  const running = (appState.tasks || []).filter(t => t.status === 'running');
-  const sel = $('liveTaskSelect');
-  const cur = liveTaskId ? String(liveTaskId) : '';
-  sel.innerHTML = running.length
-    ? running.map(t => `<option value="${t.id}" ${String(t.id) === cur ? 'selected' : ''}>#${t.id} ${esc(t.platform)}</option>`).join('')
-    : '<option value="">空闲中（显示最近画面）</option>';
+function showTaskScreenshot(id) {
+  const t = (appState.tasks || []).find(x => x.id === id);
+  if (!t) return;
+  $('modalTitle').textContent = `任务 #${t.id} 结果截图`;
+  $('modalBody').innerHTML = `
+    ${t.screenshot ? `<div class="preview-stage"><img src="${mediaUrl(t.screenshot)}&t=${Date.now()}" alt="结果截图"></div>` : '<div class="panel-bd muted">暂无截图</div>'}
+    <div class="panel-bd small preview-info"><div>状态: ${esc(t.status)} | 步骤: ${esc(t.step || '')}</div></div>`;
+  openModal();
 }
 
 function activeLiveStreamTaskId() {
   if (liveSrcMode !== 'stream') return null;
   if (liveTaskId && liveStreams[String(liveTaskId)]) return liveTaskId;
   if ($('liveAuto').checked) {
-    for (const t of (appState.tasks || [])) {
-      if (t.status === 'running' && liveStreams[String(t.id)]) return t.id;
-    }
+    for (const t of (appState.tasks || [])) if (t.status === 'running' && liveStreams[String(t.id)]) return t.id;
   }
   return null;
 }
-
-function liveStreamUrl(tid) {
-  return `/api/live/mjpg/${tid}?q=${encodeURIComponent(liveQuality)}&v=${Date.now()}`;
-}
-
-function liveQualityLabel() {
-  return liveQuality === 'png' ? '超清无损 PNG 原尺寸' : liveQuality === 'hd' ? '高清 JPEG92 原尺寸' : '省流画质';
-}
+function liveStreamUrl(tid) { return `/api/live/mjpg/${tid}?q=${encodeURIComponent(liveQuality)}&v=${Date.now()}`; }
+function liveQualityLabel() { return liveQuality === 'png' ? '超清无损 PNG 原尺寸' : liveQuality === 'hd' ? '高清 JPEG92 原尺寸' : '省流画质'; }
 
 function onLiveSrcMode(v) {
   liveSrcMode = v === 'shot' ? 'shot' : 'stream';
   localStorage.setItem('liveSrcMode', liveSrcMode);
-  if ($('liveQuality')) $('liveQuality').disabled = liveSrcMode === 'shot';
+  $('liveQuality').disabled = liveSrcMode === 'shot';
   liveStreamTaskId = null;
   if (liveSrcMode === 'shot') $('liveImg').dataset.mode = 'shot';
   syncLiveStream();
-  if (liveSrcMode === 'shot' && liveCurrentPath) setLiveImage(liveCurrentPath, liveCurrentCaption);
+  if (liveSrcMode === 'shot' && liveCurrentPath) setLiveImage(liveCurrentPath, liveCurrentCaption, liveCurrentTaskId);
 }
-
 function onLiveQuality(v) {
   liveQuality = v || 'png';
   localStorage.setItem('liveQuality', liveQuality);
-  liveStreamTaskId = null;
-  modalStreamTaskId = null;
+  liveStreamTaskId = null; modalStreamTaskId = null;
   $('liveImg').dataset.mode = 'shot';
   if ($('modalLiveImg')) $('modalLiveImg').dataset.mode = 'shot';
   liveCurrentCaption = '';
   syncLiveStream();
   toast('已切换画质：' + liveQualityLabel());
 }
-
 function syncLiveStream() {
   const tid = activeLiveStreamTaskId();
   const badge = $('liveStreamBadge');
@@ -823,171 +1492,181 @@ function syncLiveStream() {
     $('liveScreenWrap').classList.add('has-img');
     img.style.display = 'block';
     if (liveStreamTaskId !== tid || img.dataset.mode !== 'stream') {
-      img.dataset.mode = 'stream';
-      liveStreamTaskId = tid;
-      img.src = liveStreamUrl(tid);
+      img.dataset.mode = 'stream'; liveStreamTaskId = tid; img.src = liveStreamUrl(tid);
     }
     badge.style.display = 'inline-flex';
-    if (!liveCurrentCaption || !liveCurrentCaption.includes('实时视频流')) {
-      liveCurrentCaption = `任务 #${tid} 实时视频流 · ${liveQualityLabel()}`;
-    }
+    if (!liveCurrentCaption || !liveCurrentCaption.includes('实时视频流')) liveCurrentCaption = `任务 #${tid} 实时视频流 · ${liveQualityLabel()}`;
     $('liveCaption').textContent = liveCurrentCaption;
+    $('liveCaption').title = liveCurrentCaption;
+    liveCurrentTaskId = tid;
   } else {
     badge.style.display = 'none';
     if (liveStreamTaskId !== null || img.dataset.mode === 'stream') {
-      liveStreamTaskId = null;
-      img.dataset.mode = 'shot';
+      liveStreamTaskId = null; img.dataset.mode = 'shot';
       if (liveCurrentPath) {
         img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
         $('liveCaption').textContent = (liveCurrentCaption || '最近画面') + '（已切换为截图显示）';
       } else {
-        img.style.display = 'none';
-        $('livePlaceholder').style.display = 'block';
+        img.style.display = 'none'; $('livePlaceholder').style.display = 'block';
       }
     }
   }
+  $('btnLiveTaskDetail').style.display = liveCurrentTaskId ? 'inline-block' : 'none';
   syncModalStream(tid);
 }
-
 function syncModalStream(tid) {
   if (!liveModalOpen || !$('modalLiveImg')) return;
   const img = $('modalLiveImg');
   if (tid) {
     if (modalStreamTaskId !== tid || img.dataset.mode !== 'stream') {
-      img.dataset.mode = 'stream';
-      modalStreamTaskId = tid;
-      img.src = liveStreamUrl(tid);
+      img.dataset.mode = 'stream'; modalStreamTaskId = tid; img.src = liveStreamUrl(tid);
     }
     const dim = $('modalLiveDim'); if (dim) dim.textContent = '实时视频流';
     const cap = $('modalLiveCaption'); if (cap) cap.textContent = `实时视频流预览（任务 #${tid}，${liveQualityLabel()}）`;
   } else {
-    modalStreamTaskId = null;
-    img.dataset.mode = 'shot';
+    modalStreamTaskId = null; img.dataset.mode = 'shot';
     if (liveCurrentPath) img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
     const dim = $('modalLiveDim'); if (dim) dim.textContent = '任务截图';
     const cap = $('modalLiveCaption'); if (cap) cap.textContent = liveCurrentCaption || '';
   }
 }
-
+function previewLive() {
+  const tid = activeLiveStreamTaskId();
+  if (!tid && !liveCurrentPath) return toast('当前还没有可预览的实时画面');
+  liveModalOpen = true; modalStreamTaskId = null;
+  $('modalTitle').textContent = tid ? '实时执行画面预览（视频流）' : '实时执行画面预览';
+  const src = tid ? liveStreamUrl(tid) : (mediaUrl(liveCurrentPath) + '&t=' + Date.now());
+  const tip = tid ? '实时视频流（原生画面帧流式传输）；点「放大」铺满屏幕（非全屏）。' : '此处随任务执行自动刷新最新截图。';
+  $('modalBody').innerHTML = `
+    <div class="preview-stage"><img id="modalLiveImg" data-mode="${tid ? 'stream' : 'shot'}" src="${src}" alt="实时画面预览"></div>
+    <div class="panel-bd small preview-info">
+      <div>画面源：<span id="modalLiveDim">${tid ? '实时视频流' : '任务截图'}</span></div>
+      <div id="modalLiveCaption" style="margin-top:4px">${tid ? `实时视频流预览（任务 #${tid}，${liveQualityLabel()}）` : esc(liveCurrentCaption || '')}</div>
+      <div class="muted" style="margin-top:4px">${tip}</div>
+    </div>`;
+  const mimg = $('modalLiveImg');
+  mimg.addEventListener('error', () => {
+    if (tid) delete liveStreams[String(tid)];
+    modalStreamTaskId = null; mimg.dataset.mode = 'shot';
+    if (liveCurrentPath) mimg.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+    const dim = $('modalLiveDim'); if (dim) dim.textContent = '任务截图（流已结束）';
+  });
+  if (tid) modalStreamTaskId = tid;
+  openModal();
+}
 function onLiveMainImgError() {
   if ($('liveImg').dataset.mode !== 'stream') return;
   const failedTid = liveStreamTaskId;
   if (failedTid !== null) delete liveStreams[String(failedTid)];
-  liveStreamTaskId = null;
-  $('liveImg').dataset.mode = 'shot';
-  if (liveCurrentPath) {
-    $('liveImg').src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
-  } else {
-    $('liveImg').style.display = 'none';
-    $('livePlaceholder').style.display = 'block';
-  }
+  liveStreamTaskId = null; $('liveImg').dataset.mode = 'shot';
+  if (liveCurrentPath) $('liveImg').src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
+  else { $('liveImg').style.display = 'none'; $('livePlaceholder').style.display = 'block'; }
   $('liveStreamBadge').style.display = 'none';
 }
-
-function onModalStreamError(tid) {
-  if (tid) delete liveStreams[String(tid)];
-  modalStreamTaskId = null;
-  const img = $('modalLiveImg');
-  if (!img) return;
-  img.dataset.mode = 'shot';
-  if (liveCurrentPath) img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
-  const dim = $('modalLiveDim'); if (dim) dim.textContent = '任务截图（流已结束）';
-}
-
 function onLiveSelect(val) {
   liveTaskId = val ? parseInt(val, 10) : null;
-  const tid = activeLiveStreamTaskId();
-  if (tid) {
-    syncLiveStream();
-    return;
-  }
   syncLiveStream();
-  if (liveTaskId) {
+  if (liveTaskId && !activeLiveStreamTaskId()) {
     const t = (appState.tasks || []).find(x => x.id === liveTaskId);
-    if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id} 最近截图（手动切换）`);
+    if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id} 最近截图（手动选择）`, t.id);
   }
 }
-
-function setLiveImage(path, caption) {
+function setLiveImage(path, caption, taskId = null) {
   if (path) liveCurrentPath = path;
   if (caption) liveCurrentCaption = caption;
+  if (taskId !== null) liveCurrentTaskId = taskId;
   const tid = activeLiveStreamTaskId();
-  if (tid) {
-    $('liveCaption').textContent = liveCurrentCaption || `任务 #${tid} 实时视频流（连续画面）`;
-    syncLiveStream();
-    return;
-  }
+  if (tid) { $('liveCaption').textContent = liveCurrentCaption || `任务 #${tid} 实时视频流`; liveCurrentTaskId = tid; syncLiveStream(); return; }
   if (!liveCurrentPath) return;
   liveStreamTaskId = null;
   $('liveStreamBadge').style.display = 'none';
   $('livePlaceholder').style.display = 'none';
   $('liveScreenWrap').classList.add('has-img');
   const img = $('liveImg');
-  img.style.display = 'block';
-  img.dataset.mode = 'shot';
+  img.style.display = 'block'; img.dataset.mode = 'shot';
   img.src = mediaUrl(liveCurrentPath) + '&t=' + Date.now();
   $('liveCaption').textContent = liveCurrentCaption || '';
+  $('liveCaption').title = liveCurrentCaption || '';
+  $('btnLiveTaskDetail').style.display = liveCurrentTaskId ? 'inline-block' : 'none';
   syncModalStream(null);
 }
-
 function showTaskLive(id) {
   $('liveAuto').checked = false;
   liveTaskId = id;
-  if (activeLiveStreamTaskId()) {
-    syncLiveStream();
-    renderLiveOptions();
-    return;
-  }
+  if (activeLiveStreamTaskId()) { syncLiveStream(); renderLiveOptions(); return; }
   const t = (appState.tasks || []).find(x => x.id === id);
-  if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id}：${t.result_message || t.step || ''}`);
+  if (t && t.screenshot) setLiveImage(t.screenshot, `任务 #${t.id}：${t.result_message || t.step || ''}`, id);
   else toast('该任务还没有可预览的画面');
   renderLiveOptions();
 }
 
-function showTaskScreenshot(id) {
-  const t = (appState.tasks || []).find(x => x.id === id);
-  if (!t) return;
-  $('modalTitle').textContent = `任务 #${t.id} 结果截图`;
-  $('modalBody').innerHTML = `
-    ${t.screenshot ? `<div class="preview-stage"><img src="${mediaUrl(t.screenshot)}&t=${Date.now()}" alt="结果截图"></div>` : '<div class="panel-bd muted">暂无截图</div>'}
-    <div class="panel-bd small preview-info">
-      <div>状态: ${esc(t.status)} | 步骤: ${esc(t.step || '')}</div>
-      ${t.result_message ? `<div style="margin-top:4px">${esc(t.result_message)}</div>` : ''}
-      ${t.result_url ? `<div style="margin-top:4px">链接: <a href="${esc(t.result_url)}" target="_blank" style="color:var(--accent)">${esc(t.result_url)}</a></div>` : ''}
-      ${t.error ? `<div style="margin-top:4px;color:#f87171;white-space:pre-wrap">错误: ${esc(t.error)}</div>` : ''}
-    </div>`;
-  openModal();
-}
-
-async function retryTasks(ids) {
-  await api('/api/tasks/retry', 'POST', { ids });
-  toast('已重新入队');
-  loadState();
-}
-async function retryAllFailed() {
-  await api('/api/tasks/retry', 'POST', { ids: [], all_failed: true });
-  toast('已将所有失败任务重新入队');
-  loadState();
-}
-async function cancelTask(id) {
-  await api('/api/tasks/cancel', 'POST', { ids: [id] });
-  loadState();
-}
-
-// ---------- 日志与 SSE ----------
+// ---------- 日志 ----------
 function appendLog(ev) {
-  const box = $('logBox');
-  const d = new Date(ev.ts * 1000);
-  const time = d.toTimeString().slice(0, 8);
+  logBuffer.push(ev);
+  if (logBuffer.length > 800) logBuffer = logBuffer.slice(-800);
+  appendLogLineDom(ev);
+}
+function logLineHtml(ev) {
+  const time = new Date(ev.ts * 1000).toTimeString().slice(0, 8);
+  const tid = ev.data.task_id;
+  const prefix = tid ? `[#${tid}] ` : '';
   const line = document.createElement('div');
-  line.className = 'log-line ' + (ev.data.level || 'info');
-  const prefix = ev.data.task_id ? `[#${ev.data.task_id}] ` : '';
+  line.className = 'log-line ' + (ev.data.level || 'info') + (tid ? ' has-task' : '');
+  line.dataset.logTid = tid || '';
   line.innerHTML = `<span class="log-time">${time}</span>${esc(prefix + ev.data.message)}`;
-  box.appendChild(line);
-  while (box.children.length > 600) box.removeChild(box.firstChild);
+  return line;
+}
+function appendLogLineDom(ev) {
+  if (!passesLogFilter(ev)) return;
+  const box = $('logBox');
+  box.appendChild(logLineHtml(ev));
+  while (box.children.length > 800) box.removeChild(box.firstChild);
   if ($('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
 }
-function clearLogs() { $('logBox').innerHTML = ''; }
+function passesLogFilter(ev) {
+  const lv = $('logLevelFilter').value;
+  const k = $('logKeyword').value.trim().toLowerCase();
+  const level = ev.data.level || 'info';
+  if (lv === 'error' && level !== 'error') return false;
+  if (lv === 'warn-error' && !['error', 'warn'].includes(level)) return false;
+  if (lv === 'success' && level !== 'success') return false;
+  if (k) {
+    const tid = ev.data.task_id ? `#${ev.data.task_id}` : '';
+    if (!(`${tid} ${ev.data.message || ''}`.toLowerCase().includes(k))) return false;
+  }
+  return true;
+}
+function rerenderLogs() {
+  const box = $('logBox');
+  box.innerHTML = '';
+  logBuffer.filter(passesLogFilter).forEach(ev => box.appendChild(logLineHtml(ev)));
+  if ($('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- 状态加载与 SSE ----------
+async function loadState(force = false) {
+  try {
+    appState = await api('/api/state?limit=400');
+    liveStreams = Object.assign({}, appState.live_streams || {});
+    renderWorker();
+    renderAccounts(force);
+    renderTasks();
+    renderBulkPlatforms();
+    syncLiveStream();
+    if (drawerState && drawerState.mode === 'task') {
+      const t = (appState.tasks || []).find(x => x.id === drawerState.key);
+      // 抽屉打开时不覆盖用户正在编辑的表单，仅更新右上角详情入口
+      if (!t) closeDrawer();
+    }
+    if (!$('scanDir').value) $('scanDir').value = appState.inbox_dir;
+    if (!$('scanDir').dataset.inited) {
+      $('scanDir').dataset.inited = '1';
+      $('scanRecursive').checked = appState.scan_recursive !== false;
+      scanAssets('initial');
+    }
+  } catch (e) { toast('加载状态失败: ' + e.message, 'error'); }
+}
+function scheduleLoadState() { clearTimeout(stateTimer); stateTimer = setTimeout(() => loadState(true), 350); }
 
 function connectSSE() {
   const es = new EventSource('/api/events');
@@ -997,61 +1676,348 @@ function connectSSE() {
     let ev;
     try { ev = JSON.parse(msg.data); } catch (e) { return; }
     if (ev.type === 'hello') {
-      (ev.data.logs || []).forEach(appendLog);
-    } else if (ev.type === 'log') {
-      appendLog(ev);
-    } else if (ev.type === 'tasks_changed' || ev.type === 'task_finished') {
-      scheduleLoadState();
-    } else if (ev.type === 'account_login') {
-      const d = ev.data || {};
-      const acc = (appState.accounts || []).find(x => x.name === d.account);
-      if (acc) {
-        if (typeof d.logged_in === 'boolean') {
-          acc.logged_in = d.logged_in;
-          acc.checked_at = ev.ts;
-          acc.checking = false;
-        }
-        if (d.state === 'logging_in') acc.logging_in = true;
-        if (d.state === 'success' || d.state === 'failed') acc.logging_in = false;
-        renderAccounts();
-      }
-      scheduleLoadState();
-    } else if (ev.type === 'worker_state') {
-      scheduleLoadState();
-    } else if (ev.type === 'task_progress') {
+      logBuffer = (ev.data.logs || []).slice(-800);
+      rerenderLogs();
+    } else if (ev.type === 'log') appendLog(ev);
+    else if (ev.type === 'tasks_changed' || ev.type === 'task_finished') scheduleLoadState();
+    else if (ev.type === 'account_login') { scheduleLoadState(); }
+    else if (ev.type === 'worker_state') scheduleLoadState();
+    else if (ev.type === 'task_progress') {
       const d = ev.data;
       const card = document.querySelector(`[data-task-row="${d.id}"]`);
       if (card) {
         const bar = card.querySelector('[data-role="bar"]');
         if (bar && d.progress !== null && d.progress !== undefined) bar.style.width = d.progress + '%';
         const stepEl = card.querySelector('[data-role="step"]');
-        if (stepEl) stepEl.textContent = `步骤: ${d.step || ''}${d.progress !== null && d.progress !== undefined ? ' | 进度: ' + d.progress + '%' : ''}`;
+        if (stepEl) stepEl.textContent = `${d.step || ''} · ${d.progress ?? ''}%`;
       }
       if (d.screenshot && ($('liveAuto').checked || liveTaskId === d.id)) {
         liveTaskId = d.id;
-        const cap = liveStreams[String(d.id)]
-          ? `任务 #${d.id} 实时视频流 · ${d.step || ''}`
-          : `任务 #${d.id} 实时画面 · ${d.step || ''} · 更新于 ${new Date(ev.ts * 1000).toTimeString().slice(0, 8)}`;
-        setLiveImage(d.screenshot, cap);
+        const cap = liveStreams[String(d.id)] ? `任务 #${d.id} 实时视频流 · ${d.step || ''}` : `任务 #${d.id} 实时画面 · ${d.step || ''}`;
+        setLiveImage(d.screenshot, cap, d.id);
       }
-      scheduleLoadState();
+      // 进度事件只做原地更新，不再每次全量 loadState 重绘列表
     } else if (ev.type === 'live_stream') {
       const d = ev.data || {};
       if (d.state === 'started') {
         liveStreams[String(d.task_id)] = d;
         if ($('liveAuto').checked) liveTaskId = d.task_id;
-      } else if (d.state === 'stopped') {
-        delete liveStreams[String(d.task_id)];
-      }
+      } else if (d.state === 'stopped') delete liveStreams[String(d.task_id)];
       syncLiveStream();
     }
   };
 }
 
+// ---------- 三栏拖拽调宽 ----------
+function applyColWidths() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('colWidths') || 'null');
+    if (saved && saved[0] && saved[1]) {
+      $('mainLayout').style.setProperty('--col-left', saved[0] + 'px');
+      $('mainLayout').style.setProperty('--col-right', saved[1] + 'px');
+    }
+  } catch (e) {}
+}
+function initColResizers() {
+  applyColWidths();
+  document.querySelectorAll('[data-col-resize]').forEach(handle => {
+    handle.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const which = handle.dataset.colResize;
+      const startX = e.clientX;
+      const left0 = $('assetPanel').closest('.col-left').getBoundingClientRect().width;
+      const right0 = $('livePanel').closest('.col-right').getBoundingClientRect().width;
+      handle.classList.add('dragging');
+      document.body.style.userSelect = 'none';
+      const onMove = ev => {
+        const dx = ev.clientX - startX;
+        const nl = which === 'left' ? Math.min(720, Math.max(300, left0 + dx)) : left0;
+        const nr = which === 'right' ? Math.min(860, Math.max(340, right0 - dx)) : right0;
+        $('mainLayout').style.setProperty('--col-left', nl + 'px');
+        $('mainLayout').style.setProperty('--col-right', nr + 'px');
+        localStorage.setItem('colWidths', JSON.stringify([nl, nr]));
+      };
+      const onUp = () => {
+        handle.classList.remove('dragging');
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+    handle.addEventListener('dblclick', () => {
+      localStorage.removeItem('colWidths');
+      $('mainLayout').style.removeProperty('--col-left');
+      $('mainLayout').style.removeProperty('--col-right');
+    });
+  });
+}
+
+// ---------- 批量编辑辅助 ----------
+function selectedAssetObjs() { return assets.filter(a => selected.has(a.video_path)); }
+function applyTitleTemplate(tpl, a, idx) {
+  const folderParts = a.video_path.replace(/\\/g, '/').split('/');
+  const dir = a.rel_dir && a.rel_dir !== '.' ? a.rel_dir.split(/[\\/]/).pop() : (folderParts[folderParts.length - 2] || '');
+  const parent = folderParts[folderParts.length - 3] || '';
+  return tpl.replace(/\{stem\}/g, a.stem).replace(/\{dir\}/g, dir).replace(/\{parent\}/g, parent)
+    .replace(/\{nn\}/g, String(idx + 1).padStart(2, '0')).replace(/\{n\}/g, String(idx + 1));
+}
+
+// ---------- 全局事件委托 ----------
+document.addEventListener('click', async e => {
+  // 关闭媒体弹窗遮罩 / 抽屉遮罩
+  if (e.target === $('modalMask')) { closeModal(); return; }
+  if (e.target === $('drawerMask')) { closeDrawer(); return; }
+  if (e.target === $('confirmMask')) { settleConfirm(false); return; }
+
+  const stopWrap = e.target.closest('[data-action-stop]');
+  const actionEl = e.target.closest('[data-action]');
+  if (stopWrap && actionEl && (actionEl.dataset.action === 'open-asset-drawer' || actionEl.dataset.action === 'open-task-drawer') && stopWrap !== actionEl) return;
+  if (!actionEl) {
+    const logLine = e.target.closest('[data-log-tid]');
+    if (logLine && logLine.dataset.logTid) openTaskDrawer(parseInt(logLine.dataset.logTid, 10));
+    return;
+  }
+  const act = actionEl.dataset.action;
+  const vp = actionEl.dataset.vp;
+
+  switch (act) {
+    case 'safety-on': await setSafetyProtected(true); break;
+    case 'safety-off': await setSafetyProtected(false); break;
+    case 'start-daemon': await startWorker('daemon'); break;
+    case 'start-once': await startWorker('once'); break;
+    case 'stop-worker': await stopWorker(); break;
+    case 'login-account': await loginAccount(actionEl.dataset.name); break;
+    case 'check-accounts': await checkAccounts(); break;
+
+    case 'upload-click': $('uploadInput').click(); break;
+    case 'scan-assets': await scanAssets('manual'); toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'); break;
+    case 'select-all-assets': filteredAssets().forEach(a => selected.add(a.video_path)); renderAssets(); renderEnqueueBtnText(); break;
+    case 'select-none-assets': selected.clear(); renderAssets(); renderEnqueueBtnText(); break;
+
+    case 'apply-bulk-platforms': {
+      const sel = selectedAssetObjs();
+      if (!sel.length) { toast('请先勾选素材', 'error'); break; }
+      sel.forEach(a => {
+        const d = ensureDraft(a);
+        for (const p of pluginNames()) d.platEnabled[p] = bulkPlatforms.has(p);
+        d.dirty = true;
+      });
+      renderAssets();
+      toast(`已将目标平台应用到 ${sel.length} 个素材（尚未写入 YAML）`, 'success');
+      if (drawerState && drawerState.mode === 'asset') openAssetDrawer(drawerState.key, true);
+      break;
+    }
+    case 'apply-title-tpl': {
+      const tpl = $('bulkTitleTpl').value.trim();
+      if (!tpl) { toast('请先输入标题模板', 'error'); break; }
+      const sel = selectedAssetObjs();
+      if (!sel.length) { toast('请先勾选素材', 'error'); break; }
+      sel.forEach((a, idx) => { const d = ensureDraft(a); d.title = applyTitleTemplate(tpl, a, idx); d.dirty = true; });
+      renderAssets();
+      toast(`已用模板更新 ${sel.length} 个标题（尚未写入 YAML，可点「批量保存到 YAML」固化）`, 'success');
+      break;
+    }
+    case 'apply-add-tags': {
+      const add = parseTags($('bulkAddTags').value);
+      if (!add.length) { toast('请先输入要追加的标签', 'error'); break; }
+      const sel = selectedAssetObjs();
+      if (!sel.length) { toast('请先勾选素材', 'error'); break; }
+      sel.forEach(a => {
+        const d = ensureDraft(a);
+        d.tagsText = parseTags(d.tagsText).concat(add).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
+        d.dirty = true;
+      });
+      renderAssets();
+      toast(`已为 ${sel.length} 个素材追加标签`, 'success');
+      break;
+    }
+    case 'save-selected-yaml': await saveDraftsToYaml(selectedAssetObjs()); break;
+    case 'save-one-yaml': {
+      if (!drawerState || drawerState.mode !== 'asset') break;
+      const a = assets.find(x => x.video_path === drawerState.key);
+      if (a) await saveDraftsToYaml([a], true);
+      break;
+    }
+    case 'enqueue-selected': await enqueueFlow(selectedAssetObjs()); break;
+    case 'enqueue-one': {
+      const a = assets[parseInt(actionEl.dataset.idx, 10)];
+      if (a) await enqueueFlow([a], true);
+      break;
+    }
+    case 'enqueue-one-drawer': {
+      if (!drawerState || drawerState.mode !== 'asset') break;
+      const a = assets.find(x => x.video_path === drawerState.key);
+      if (a) await enqueueFlow([a], true);
+      break;
+    }
+    case 'precheck-one': {
+      if (!drawerState || drawerState.mode !== 'asset') break;
+      const a = assets.find(x => x.video_path === drawerState.key);
+      if (!a) break;
+      try {
+        const r = await precheckItems([draftToPayload(a, ensureDraft(a))]);
+        const pItems = r.items.map(it => `<span class="plat-tag ${esc(it.platform)}">${esc(it.platform)}</span> ${esc(it.account)} · ${esc(it.title)}<div class="small" style="margin-top:2px;color:${it.status === 'ok' ? '#4ade80' : it.status === 'skip' ? '#fbbf24' : '#f87171'}">${it.status === 'ok' ? '校验通过' : it.status === 'skip' ? '跳过' : '拒绝'}${it.reason ? '：' + esc(it.reason) : ''}${it.warnings.length ? ' ｜ 提示：' + esc(it.warnings.join('；')) : ''}</div>`);
+        await showConfirm({ title: '单素材入队预检结果', desc: `通过 ${r.summary.ok} / 跳过 ${r.summary.skip} / 拒绝 ${r.summary.error}`, items: pItems.length ? pItems : ['未选择任何目标平台'], confirmText: '知道了' });
+      } catch (err) { toast('预检失败: ' + err.message, 'error'); }
+      break;
+    }
+    case 'open-asset-drawer': if (vp) openAssetDrawer(vp, true); break;
+    case 'reset-asset-draft': {
+      if (!drawerState || drawerState.mode !== 'asset') break;
+      const a = assets.find(x => x.video_path === drawerState.key);
+      if (!a) break;
+      drafts.set(a.video_path, makeDraftFromAsset(a));
+      renderAssets(); openAssetDrawer(a.video_path, true);
+      toast('已还原为扫描到的 YAML 草稿', 'success');
+      break;
+    }
+    case 'preview-video': { const i = parseInt(actionEl.dataset.idx, 10); previewAssetVideo(i); break; }
+    case 'preview-cover': {
+      const a = assets.find(x => x.video_path === vp);
+      const i = assets.indexOf(a);
+      previewCoverByIdx(i, parseInt(actionEl.dataset.ci, 10) || 0);
+      break;
+    }
+
+    case 'close-drawer': closeDrawer(); break;
+    case 'close-modal': closeModal(); break;
+    case 'modal-max': toggleModalMax(); break;
+    case 'live-preview': previewLive(); break;
+    case 'live-max': toggleLiveMax(); break;
+    case 'live-task-detail': if (liveCurrentTaskId) openTaskDrawer(liveCurrentTaskId); break;
+    case 'clear-logs': logBuffer = []; $('logBox').innerHTML = ''; break;
+
+    case 'set-filter': filterStatus = actionEl.dataset.status || ''; lastTaskSig = ''; renderTasks(); break;
+    case 'refresh-tasks': await loadState(true); toast('任务列表已刷新', 'success'); break;
+    case 'retry-all-failed': await retryTasks([], true); break;
+    case 'bulk-retry-tasks': await retryTasks([...taskSelected]); break;
+    case 'bulk-cancel-tasks': await cancelTasks([...taskSelected]); break;
+    case 'bulk-delete-tasks': await deleteTasks([...taskSelected]); break;
+    case 'open-task-drawer': {
+      const id = parseInt(actionEl.dataset.id, 10);
+      openTaskDrawer(id);
+      break;
+    }
+    case 'cancel-one-task': await cancelTasks([parseInt(actionEl.dataset.id, 10)]); break;
+    case 'retry-one-task': await retryTasks([parseInt(actionEl.dataset.id, 10)]); break;
+    case 'delete-one-task': await deleteTasks([parseInt(actionEl.dataset.id, 10)]); break;
+    case 'task-shot-modal': showTaskScreenshot(parseInt(actionEl.dataset.id, 10)); break;
+    case 'task-video-preview': previewVideoPath(actionEl.dataset.vp); break;
+    case 'set-task-live': showTaskLive(parseInt(actionEl.dataset.id, 10)); break;
+    case 'save-task': await saveTaskFromDrawer(actionEl.dataset.requeue === 'true'); break;
+
+    case 'confirm-cancel': settleConfirm(false); break;
+    case 'confirm-ok': settleConfirm(true); break;
+  }
+});
+
+// change 事件：勾选框、下拉、Worker 参数热更新
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'uploadInput') { uploadFiles(t.files); return; }
+  if (t.classList.contains('bulk-plat-cb')) {
+    if (t.checked) bulkPlatforms.add(t.value); else bulkPlatforms.delete(t.value);
+    $('bulkPlatforms').dataset.sig = JSON.stringify([...bulkPlatforms]) + '|' + pluginNames().join(',');
+    return;
+  }
+  if (t.classList.contains('asset-check')) {
+    const a = assets[parseInt(t.dataset.idx, 10)];
+    if (a) { if (t.checked) selected.add(a.video_path); else selected.delete(a.video_path); }
+    renderAssets(); renderEnqueueBtnText();
+    return;
+  }
+  if (t.classList.contains('task-check')) {
+    const id = parseInt(t.dataset.id, 10);
+    if (t.checked) taskSelected.add(id); else taskSelected.delete(id);
+    renderTasks();
+    return;
+  }
+  if (t.id === 'taskSelectAll') {
+    const visIds = visibleTasks().map(x => x.id);
+    if (t.checked) visIds.forEach(id => taskSelected.add(id)); else visIds.forEach(id => taskSelected.delete(id));
+    renderTasks();
+    return;
+  }
+  if (t.id === 'workerBrowserMode') { pushWorkerConfig({ browser_mode: t.value }, '窗口模式（下次开浏览器生效）'); return; }
+  if (t.id === 'workerCount') { pushWorkerConfig({ workers: parseInt(t.value || '1', 10) }, `并发=${t.value}`); return; }
+  if (t.id === 'liveSrcMode') { onLiveSrcMode(t.value); return; }
+  if (t.id === 'liveQuality') { onLiveQuality(t.value); return; }
+  if (t.id === 'liveTaskSelect') { onLiveSelect(t.value); return; }
+  if (t.id === 'logLevelFilter') { rerenderLogs(); return; }
+
+  // 素材抽屉字段同步到草稿（input/change 双支持）
+  const df = t.dataset && t.dataset.df;
+  if (df && drawerState && drawerState.mode === 'asset') {
+    const a = assets.find(x => x.video_path === drawerState.key);
+    if (!a) return;
+    const d = ensureDraft(a);
+    const plat = t.dataset.plat;
+    if (df === 'platEnabled') d.platEnabled[plat] = t.checked;
+    else if (df.startsWith('plat.')) d.platOv[plat][df.slice(5)] = t.value;
+    else d[df] = t.value;
+    d.dirty = true;
+    updateAssetTitleHint();
+    if (df === 'platEnabled') renderAssets();
+  }
+
+  // 队列任务抽屉字段同步到表单草稿
+  const tf = t.dataset && t.dataset.tf;
+  if (tf && drawerTaskForm) {
+    drawerTaskForm[tf] = t.type === 'checkbox' ? t.checked : t.value;
+    if (tf === 'title') updateTaskTitleHint((drawerTaskForm.title || '').length);
+    if (tf === 'dry_run' && drawerState) {
+      const row = (appState.tasks || []).find(x => x.id === drawerState.key);
+      if (row) { const btn = $('drawerFooter').querySelector('[data-requeue="true"]'); if (btn) { const effDry = appState.worker?.opts?.dry_run_override === true ? true : (appState.worker?.opts?.dry_run_override === false ? false : drawerTaskForm.dry_run); btn.className = effDry ? 'primary' : 'danger-solid'; } }
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'assetFilter') { assetFilterText = t.value; renderAssets(); return; }
+  if (t.id === 'taskSearch') { taskSearchText = t.value; lastTaskSig = ''; renderTasks(); return; }
+  if (t.id === 'taskPlatFilter') { taskPlatFilterVal = t.value; lastTaskSig = ''; renderTasks(); return; }
+  if (t.id === 'logKeyword') { rerenderLogs(); return; }
+  const df = t.dataset && t.dataset.df;
+  if (df && drawerState && drawerState.mode === 'asset') {
+    const a = assets.find(x => x.video_path === drawerState.key);
+    if (!a) return;
+    const d = ensureDraft(a);
+    const plat = t.dataset.plat;
+    if (!df.startsWith('plat.') && df !== 'platEnabled') { d[df] = t.value; d.dirty = true; updateAssetTitleHint(); renderAssets(); }
+  }
+  const tf = t.dataset && t.dataset.tf;
+  if (tf && drawerTaskForm && t.type !== 'checkbox') {
+    drawerTaskForm[tf] = t.value;
+    if (tf === 'title') updateTaskTitleHint((drawerTaskForm.title || '').length);
+  }
+});
+
+// 拖拽上传文件到素材面板
+const assetPanelEl = $('assetPanel');
+['dragenter', 'dragover'].forEach(evName => assetPanelEl.addEventListener(evName, e => { e.preventDefault(); assetPanelEl.style.borderColor = 'var(--accent)'; }));
+['dragleave', 'drop'].forEach(evName => assetPanelEl.addEventListener(evName, e => { e.preventDefault(); assetPanelEl.style.borderColor = ''; }));
+assetPanelEl.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files); });
+
+$('liveImg').addEventListener('error', onLiveMainImgError);
+$('liveScreenWrap').addEventListener('click', previewLive);
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('confirmMask').classList.contains('show')) { settleConfirm(false); return; }
+  if ($('modalMask').classList.contains('show')) { closeModal(); return; }
+  if (drawerState) { closeDrawer(); return; }
+  if ($('livePanel').classList.contains('live-maximized')) toggleLiveMax(false);
+});
+
+// 初始化
 if ($('liveSrcMode')) $('liveSrcMode').value = liveSrcMode;
 if ($('liveQuality')) { $('liveQuality').value = liveQuality; $('liveQuality').disabled = liveSrcMode === 'shot'; }
+initColResizers();
 loadState().then(() => connectSSE());
-setInterval(() => { if (!document.hidden) loadState(); }, 15000);
+setInterval(() => { if (!document.hidden) loadState(); }, 20000);
 </script>
 </body>
 </html>
