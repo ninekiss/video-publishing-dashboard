@@ -59,15 +59,34 @@
   --c-config-bg: rgba(245, 158, 11, .16);
 
   /* 圆角 */
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  /* 间距（4px 基数；替换时保持像素值不变） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* 阴影（与现有投影参数一一对应） */
+  --shadow-sm: 0 6px 18px rgba(0,0,0,.35);
+  --shadow-md: 0 8px 24px rgba(0,0,0,.4);
+  --shadow-pop: 0 12px 32px rgba(0,0,0,.5);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.6);
+  --shadow-modal: 0 24px 70px rgba(0,0,0,.6);
+  --shadow-drawer: -16px 0 40px rgba(0,0,0,.45);
 
   /* 字号 */
   --fs-11: 11px;
   --fs-12: 12px;
   --fs-13: 13px;
+  --fs-14: 14px;
   --fs-15: 15px;
 
   /* 层级（低 → 高）：顶栏 40 < 局部浮层 popover 45 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115
