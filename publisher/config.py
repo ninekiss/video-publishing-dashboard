@@ -105,3 +105,63 @@ def resolve_account_for_platform(cfg: dict, platform: str, account: str | None =
         raise ValueError(f"配置中没有平台 '{platform}' 对应的账号，请在 config.yaml 的 accounts 中添加")
     name = next(iter(accounts))
     return name, accounts[name]
+
+
+def _atomic_write_text(target: Path, text: str) -> None:
+    """原子写文本文件（同目录临时文件 + os.replace），避免写一半损坏配置。"""
+    import os
+    import tempfile
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.stem}.", suffix=".tmp", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.replace(tmp_name, target)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def save_inbox_dir_to_config(config_path: str | Path, inbox_dir: str, backup_root: Path | None = None) -> dict[str, Any]:
+    """把 inbox_dir 写入 config.yaml（ruamel 保留注释与其它字段，写前备份、原子写）。
+
+    返回 {"previous": 旧值或 None, "written": 新值, "backup": 备份文件路径或 None}。
+    """
+    import io
+    from datetime import datetime
+
+    from ruamel.yaml import YAML
+    from ruamel.yaml.comments import CommentedMap
+
+    path = Path(config_path)
+    yml = YAML(typ="rt")
+    yml.preserve_quotes = True
+    yml.width = 4096
+    yml.indent(mapping=2, sequence=4, offset=2)
+
+    existed = path.exists()
+    loaded = yml.load(path.read_text(encoding="utf-8")) if existed else None
+    data = loaded if isinstance(loaded, CommentedMap) else CommentedMap()
+    previous = data.get("inbox_dir")
+    data["inbox_dir"] = inbox_dir
+
+    buf = io.StringIO()
+    yml.dump(data, buf)
+
+    backup_path: Path | None = None
+    if existed and backup_root is not None:
+        backup_root = Path(backup_root)
+        backup_root.mkdir(parents=True, exist_ok=True)
+        backup_path = backup_root / f"config_{datetime.now():%Y%m%d_%H%M%S}.yaml"
+        backup_path.write_bytes(path.read_bytes())
+
+    _atomic_write_text(path, buf.getvalue())
+    return {
+        "previous": str(previous) if previous is not None else None,
+        "written": inbox_dir,
+        "backup": str(backup_path) if backup_path else None,
+    }

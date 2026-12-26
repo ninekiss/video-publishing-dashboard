@@ -23,6 +23,7 @@ from publisher.config import (
     load_config,
     resolve_account_for_platform,
     resolve_from_base,
+    save_inbox_dir_to_config,
 )
 from publisher.events import bus
 from publisher.models import PublishTask
@@ -30,6 +31,7 @@ from publisher.plugins import discover_plugins, resolve_extra_plugin_dirs
 from publisher.queue import TaskQueue, VALID_STATUSES
 from publisher.scanner import ScannedAsset, build_task_for_platform, scan_directory
 from publisher.worker import Worker
+from publisher.web.folder_picker import PickerCancelled, PickerUnavailable, pick_folder_native
 from publisher.web.live_stream import LiveStreamHub
 from publisher.web.yaml_writer import save_asset_sidecar
 
@@ -128,6 +130,49 @@ class WebState:
             except Exception:
                 continue
         return False
+
+    # ---------- 素材目录（inbox_dir）切换并写回 config.yaml ----------
+    def set_inbox_dir(self, folder: str) -> dict[str, Any]:
+        """把素材目录写入 config.yaml 的 inbox_dir，并即时生效（上传保存位置 / 默认扫描目录 / 允许读写根目录）。"""
+        raw = (folder or "").strip().strip('"').strip("'")
+        if not raw:
+            raise ValueError("素材目录不能为空")
+        p = Path(raw).expanduser()
+        if not p.is_absolute():
+            p = self.base_dir / p
+        p = p.resolve()
+        if p.exists() and not p.is_dir():
+            raise ValueError(f"不是文件夹: {p}")
+        created = False
+        if not p.exists():
+            p.mkdir(parents=True, exist_ok=True)
+            created = True
+
+        # 位于项目目录内写相对路径（配置可迁移），项目外写绝对路径
+        try:
+            rel = p.relative_to(self.base_dir.resolve())
+            stored = rel.as_posix() or "."
+        except ValueError:
+            stored = str(p)
+
+        cfg_path = Path(self.cfg.get("_config_path") or (self.base_dir / "config.yaml"))
+        backup_root = self.base_dir / "data" / "config_backups"
+        info = save_inbox_dir_to_config(cfg_path, stored, backup_root=backup_root)
+
+        previous = self.default_inbox
+        self.cfg["inbox_dir"] = stored
+        self.default_inbox = p
+        self.allowed_roots.add(p)
+        self.allowed_write_roots.add(p)
+        return {
+            "inbox_dir": str(p),
+            "stored": stored,
+            "previous": str(previous),
+            "created": created,
+            "config_path": str(cfg_path),
+            "backup": info.get("backup"),
+            "changed": previous.resolve() != p,
+        }
 
     # ---------- Worker 后台线程管理 ----------
     def worker_status(self) -> dict[str, Any]:
@@ -468,6 +513,14 @@ class IdsRequest(BaseModel):
     all_failed: bool = False
 
 
+class InboxDirRequest(BaseModel):
+    dir: str
+
+
+class PickFolderRequest(BaseModel):
+    initial: str | None = None
+
+
 def create_app(config_path: str | None = None) -> FastAPI:
     state = WebState(config_path)
 
@@ -487,6 +540,11 @@ def create_app(config_path: str | None = None) -> FastAPI:
     @app.get("/")
     def index():
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/picker")
+    def material_picker():
+        """素材选择器（工作台「上传素材」弹窗内嵌页，也可单独打开）。"""
+        return FileResponse(STATIC_DIR / "material_picker.html")
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -627,7 +685,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
             cover_previews: list[dict[str, Any]] = []
             seen_pairs: set[tuple[str, str]] = set()
 
-            def _add_cover(label: str, p: str | Path | None) -> None:
+            def _add_cover(label: str, p: str | Path | None, slot: str = "cover") -> None:
                 if not p:
                     return
                 rp = Path(p).resolve()
@@ -641,12 +699,13 @@ def create_app(config_path: str | None = None) -> FastAPI:
                 state.allowed_roots.add(rp)
                 cover_previews.append({
                     "label": label,
+                    "slot": slot,
                     "path": sp,
                     "name": rp.name,
                     "url": f"/api/media?path={_url_quote(sp)}",
                 })
 
-            _add_cover("默认封面", a.cover_path)
+            _add_cover("默认封面", a.cover_path, "cover")
             for plat in sorted(state.plugins.keys()):
                 try:
                     built = build_task_for_platform(a, plat, "", state.cfg, dry_run=True)
@@ -661,17 +720,17 @@ def create_app(config_path: str | None = None) -> FastAPI:
                 c34 = ex.get("cover_34")
                 if plat == "douyin":
                     if c43 or c34:
-                        _add_cover("douyin · 4:3", c43 or c_main)
-                        _add_cover("douyin · 3:4", c34 or c_main)
+                        _add_cover("douyin · 4:3", c43 or c_main, "cover_43")
+                        _add_cover("douyin · 3:4", c34 or c_main, "cover_34")
                     elif c_main:
-                        _add_cover("douyin 封面", c_main)
+                        _add_cover("douyin 封面", c_main, "cover")
                 elif c43:
-                    _add_cover(f"{plat} · 16:9", c169 or c_main)
-                    _add_cover(f"{plat} · 4:3", c43)
+                    _add_cover(f"{plat} · 16:9", c169 or c_main, "cover_169")
+                    _add_cover(f"{plat} · 4:3", c43, "cover_43")
                 elif c_main:
-                    _add_cover(f"{plat} 封面", c_main)
+                    _add_cover(f"{plat} 封面", c_main, "cover")
                     if c169 and Path(str(c169)).resolve() != Path(str(c_main)).resolve():
-                        _add_cover(f"{plat} · 16:9", c169)
+                        _add_cover(f"{plat} · 16:9", c169, "cover_169")
 
             items.append({
                 "video_path": str(a.video_path),
@@ -699,6 +758,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
         if not re.search(r"\.(mp4|mov|m4v|mkv|avi|flv|webm|ts|jpg|jpeg|png|webp|yaml|yml|json)$", safe_name, re.I):
             raise HTTPException(status_code=400, detail=f"不支持的文件类型: {safe_name}")
         dest_dir = state.default_inbox.resolve()
+        dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / safe_name
         # 重名时自动加序号避免覆盖已有素材
         counter = 1
@@ -708,8 +768,97 @@ def create_app(config_path: str | None = None) -> FastAPI:
         with open(dest, "wb") as f:
             async for chunk in request.stream():
                 f.write(chunk)
-        bus.log(f"素材已上传到 inbox: {dest.name}")
+        bus.log(f"素材已上传到素材目录: {dest.name}")
         return {"saved": str(dest), "name": dest.name}
+
+    @app.post("/api/assets/cover")
+    async def upload_asset_cover(request: Request, video_path: str, filename: str, slot: str = "cover"):
+        """更换封面：图片保存到视频同目录（重名自动加序号不覆盖），对应封面槽位写入该视频的同名 YAML（原 YAML 自动备份）。"""
+        vp = Path(video_path)
+        if not vp.is_file():
+            raise HTTPException(status_code=404, detail=f"视频不存在: {vp}")
+        if not state.is_yaml_write_allowed(vp):
+            raise HTTPException(status_code=403, detail="路径不在已授权目录范围内（请先通过扫描目录加载后再更换封面）")
+        slot = (slot or "cover").strip()
+        platform = None
+        if slot.startswith("platform:"):
+            platform = slot.split(":", 1)[1].strip()
+            if platform not in state.plugins:
+                raise HTTPException(status_code=400, detail=f"未知平台: {platform}")
+        elif slot not in ("cover", "cover_43", "cover_169", "cover_34"):
+            raise HTTPException(status_code=400, detail=f"不支持的封面槽位: {slot}")
+        safe_name = Path(filename).name
+        if not re.search(r"\.(jpg|jpeg|png|webp)$", safe_name, re.I):
+            raise HTTPException(status_code=400, detail=f"封面仅支持 jpg / jpeg / png / webp 图片: {safe_name}")
+
+        dest_dir = vp.resolve().parent
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / safe_name
+        counter = 1
+        while dest.exists():
+            dest = dest_dir / f"{dest.stem}_{counter}{dest.suffix}"
+            counter += 1
+        with open(dest, "wb") as f:
+            async for chunk in request.stream():
+                f.write(chunk)
+
+        fields: dict[str, Any] = {slot: str(dest)} if platform is None else {"platforms": {platform: {"cover": str(dest)}}}
+        try:
+            saved = save_asset_sidecar(vp, fields, backup_root=state.base_dir / "data" / "yaml_backups")
+        except Exception as e:
+            try:
+                dest.unlink()
+            except OSError:
+                pass
+            raise HTTPException(status_code=500, detail=f"写入同名 YAML 失败: {e}")
+
+        slot_label = {"cover": "主封面", "cover_43": "4:3 封面", "cover_34": "3:4 封面", "cover_169": "16:9 封面"}.get(slot, f"{platform} 专属封面")
+        bus.log(f"已更换封面（{slot_label}）: {vp.name} → {dest.name}（已写入同名 YAML，原文件已备份）")
+        return {
+            "ok": True,
+            "video_path": str(vp),
+            "slot": slot,
+            "saved": str(dest),
+            "name": dest.name,
+            "yaml_path": saved.get("yaml_path"),
+            "created": bool(saved.get("created")),
+            "fields": saved.get("fields") or [],
+        }
+
+    pick_lock = threading.Lock()
+
+    @app.post("/api/config/inbox_dir")
+    def set_inbox_dir(req: InboxDirRequest):
+        """选择/指定素材文件夹后写入 config.yaml 的 inbox_dir，并即时切换上传与默认扫描目录。"""
+        try:
+            res = state.set_inbox_dir(req.dir)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"写入配置失败: {e}")
+        bus.log(
+            f"素材目录已写入 config.yaml：{res['inbox_dir']}"
+            + ("（新建文件夹）" if res.get("created") else "")
+            + (f"，原配置备份: {Path(res['backup']).name}" if res.get("backup") else "")
+        )
+        return {"ok": True, **res}
+
+    @app.post("/api/fs/pick_folder")
+    def pick_folder(req: PickFolderRequest):
+        """在服务器本机弹出系统文件夹选择框，返回所选文件夹的绝对路径（不直接写配置）。"""
+        if not pick_lock.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="已有一个文件夹选择窗口在等待操作，请先完成或关闭它")
+        try:
+            initial = (req.initial or "").strip() or str(state.default_inbox)
+            try:
+                path = pick_folder_native(initial)
+            except PickerCancelled as e:
+                return {"ok": True, "cancelled": True, "message": str(e)}
+            except PickerUnavailable as e:
+                raise HTTPException(status_code=501, detail=str(e))
+            return {"ok": True, "cancelled": False, "path": path}
+        finally:
+            pick_lock.release()
 
     default_platforms = lambda: sorted({v.get("platform") for v in (state.cfg.get("accounts") or {}).values()})
 

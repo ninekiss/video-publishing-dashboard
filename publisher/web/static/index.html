@@ -96,6 +96,9 @@
   .field { margin-bottom: 8px; }
   .field label { display: block; margin-bottom: 3px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dir-status { font-size: 11px; color: var(--muted); margin: 0 0 8px; line-height: 1.6; word-break: break-all; }
+  .dir-status b { color: var(--text); font-weight: 600; }
+  .dir-status .dir-warn { color: #fbbf24; }
 
   /* 任务列表 */
   .stat-chips { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -153,8 +156,18 @@
   .plat-block { border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; background: var(--panel2); }
   .modal video { width: 100%; max-height: 56vh; background: #000; display: block; }
 
-  /* 通用弹窗 */
-  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
+  /* 素材选择器弹窗（iframe 内嵌 /picker）；用 .modal-mask.picker-mask 提高优先级，避免被后面的 .modal-mask z-index 覆盖 */
+  .modal-mask.picker-mask { z-index: 130; padding: 18px; }
+  .picker-modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: min(1120px, 96vw); height: min(820px, 92vh); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+  .picker-hd { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px 9px 14px; border-bottom: 1px solid var(--border); }
+  .picker-hd-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .picker-target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .picker-frame { flex: 1; width: 100%; border: 0; background: var(--bg); display: block; }
+
+  /* 通用弹窗
+     层级约定（低→高）：顶栏 40 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115 < 素材选择器弹窗 130 < 预览弹窗 140 < 二次确认 160 < toast 200
+     预览弹窗必须高于抽屉（抽屉里的封面/视频预览要盖在抽屉上面），素材选择器弹窗低于预览与二次确认 */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 140; padding: 24px; }
   .modal-mask.show { display: flex; }
   .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 1000px; width: 100%; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; }
   .modal-hd { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
@@ -225,17 +238,19 @@
         <span>素材库 <span class="badge" id="assetCountBadge">0</span></span>
         <div class="row" style="gap:5px">
           <input type="file" id="uploadInput" multiple accept="video/*,image/*,.yaml,.yml,.json" style="display:none">
-          <button class="sm" data-action="upload-click" title="上传文件到 inbox 根目录（也可直接拖拽文件到此面板）">上传到 inbox</button>
+          <button class="sm" data-action="upload-click" id="btnUpload" title="打开素材选择器弹窗：挑选文件/文件夹后上传到当前素材目录（config.yaml 的 inbox_dir）；也可直接拖拽文件到此面板">上传素材</button>
           <button class="sm primary" data-action="scan-assets" id="btnScanAssets">扫描</button>
         </div>
       </div>
       <div class="panel-bd">
-        <div class="row" style="margin-bottom:6px">
-          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1;min-width:150px">
+        <div class="row" style="margin-bottom:4px">
+          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1;min-width:120px">
+          <button class="sm" id="btnPickFolder" data-action="pick-folder" title="弹出系统文件夹选择框；选中的文件夹会写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">选择文件夹</button>
           <label class="row" style="gap:3px;white-space:nowrap" title="多级配置继承：全局 defaults → 上级公共配置 → 本目录公共配置 → 视频同名 yaml">
             <input type="checkbox" id="scanRecursive" checked> 递归
           </label>
         </div>
+        <div class="dir-status" id="inboxDirStatus"></div>
         <div class="row" style="margin-bottom:8px">
           <input type="text" id="assetFilter" placeholder="筛选文件名 / 标题..." style="flex:1">
           <button class="sm" data-action="select-all-assets">全选</button>
@@ -429,6 +444,20 @@
   <option value="个人观点，仅供参考"></option>
   <option value="内容为转载"></option>
 </datalist>
+
+<!-- 素材选择器弹窗：内嵌 /picker，选好后上传到当前素材目录 -->
+<div class="modal-mask picker-mask" id="pickerMask">
+  <div class="picker-modal">
+    <div class="picker-hd">
+      <div class="picker-hd-title">
+        <b style="font-size:14px" id="pickerTitle">选择素材</b>
+        <span class="small muted picker-target" id="pickerTarget"></span>
+      </div>
+      <button class="sm" data-action="close-picker" title="关闭选择窗口（不会上传任何文件）">关闭 ✕</button>
+    </div>
+    <iframe id="pickerFrame" class="picker-frame" title="素材选择器" src="about:blank"></iframe>
+  </div>
+</div>
 
 <div class="toast" id="toastBox"></div>
 
@@ -800,6 +829,57 @@ async function scanAssets(mode = 'initial') {
   } catch (e) { toast('扫描失败: ' + e.message, 'error'); }
 }
 
+// ---------- 素材目录（inbox_dir）：选择文件夹 / 写入配置 ----------
+function updateInboxDirStatus() {
+  const el = $('inboxDirStatus');
+  if (!el) return;
+  const saved = appState.inbox_dir || '';
+  const cur = ($('scanDir').value || '').trim();
+  if (!cur || !saved || cur === saved) {
+    el.innerHTML = `素材目录已写入 config.yaml：<b>${esc(saved)}</b> · 上传素材会保存到这里`;
+  } else {
+    el.innerHTML = `<span class="dir-warn">输入框路径尚未写入配置</span>（已保存：${esc(saved)}）` +
+      ` <button class="sm" data-action="save-inbox-dir" title="把输入框里的路径写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">保存为素材目录</button>`;
+  }
+}
+
+async function saveInboxDir(dir) {
+  const target = String(dir || '').trim();
+  if (!target) { toast('素材目录不能为空', 'error'); return; }
+  try {
+    const r = await api('/api/config/inbox_dir', 'POST', { dir: target });
+    appState.inbox_dir = r.inbox_dir;
+    $('scanDir').value = r.inbox_dir;
+    updateInboxDirStatus();
+    if (r.changed) {
+      // 切换到新素材目录：旧目录的勾选作废，重新扫描并默认全选新目录素材
+      selected.clear();
+      await scanAssets('initial');
+    } else {
+      await scanAssets('refresh');
+    }
+    toast(`素材目录已写入 config.yaml：${r.inbox_dir}` + (r.created ? '（已新建文件夹）' : '') + '，上传素材将保存到这里', 'success');
+  } catch (e) { toast('保存素材目录失败: ' + e.message, 'error'); }
+}
+
+async function pickFolder() {
+  const btn = $('btnPickFolder');
+  if (!btn || btn.disabled) return;
+  const oldText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '选择中…';
+  try {
+    const r = await api('/api/fs/pick_folder', 'POST', { initial: ($('scanDir').value || '').trim() || appState.inbox_dir || '' });
+    if (r.cancelled) { toast(r.message || '已取消选择'); return; }
+    if (r.path) await saveInboxDir(r.path);
+  } catch (e) {
+    toast('打开系统文件夹选择框失败: ' + e.message + '（可直接在输入框粘贴路径，再点「保存为素材目录」）', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldText;
+  }
+}
+
 function filteredAssets() {
   const kw = assetFilterText.trim().toLowerCase();
   if (!kw) return assets;
@@ -863,12 +943,15 @@ function renderAssets() {
 async function uploadFiles(files) {
   const list = Array.from(files || []);
   if (!list.length) return;
-  let okCount = 0;
+  let okCount = 0, lastDir = '';
   for (const f of list) {
     toast(`正在上传 ${f.name} ...`);
     const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
     if (!r.ok) { const j = await r.json().catch(() => ({})); toast(`上传 ${f.name} 失败: ${j.detail || r.statusText}`, 'error'); }
-    else okCount++;
+    else {
+      okCount++;
+      try { const j = await r.json(); if (j && j.saved) lastDir = j.saved.replace(/[\\/][^\\/]+$/, ''); } catch (e) {}
+    }
   }
   $('uploadInput').value = '';
   if (okCount) {
@@ -877,9 +960,131 @@ async function uploadFiles(files) {
     await scanAssets('refresh');
     for (const a of assets) if (!prev.has(a.video_path)) { selected.add(a.video_path); drafts.set(a.video_path, makeDraftFromAsset(a)); }
     renderAssets(); renderEnqueueBtnText();
-    toast(`已上传 ${okCount} 个文件到 inbox（已自动加入勾选）`, 'success');
+    const curScan = ($('scanDir').value || '').trim();
+    if (lastDir && curScan && curScan !== lastDir) {
+      toast(`已上传 ${okCount} 个文件到 ${lastDir}，但当前扫描目录是 ${curScan}，切换到素材目录后才能看到`, 'error');
+    } else {
+      toast(`已上传 ${okCount} 个文件到 ${lastDir || appState.inbox_dir || '素材目录'}（已自动加入勾选）`, 'success');
+    }
   }
 }
+
+// ---------- 素材选择器弹窗（上传素材 / 更换封面 → 内嵌 /picker） ----------
+const COVER_SLOT_LABELS = { cover: '主封面', cover_43: '4:3 封面', cover_34: '3:4 封面', cover_169: '16:9 封面' };
+const COVER_SLOT_HINTS = {
+  cover: '写入 YAML 的 cover：默认主封面 / B站空间封面 / 抖音兜底封面',
+  cover_43: '写入 YAML 的 cover_43：抖音 4:3 封面 / B站首页推荐 4:3 封面',
+  cover_34: '写入 YAML 的 cover_34：抖音 3:4 竖封面',
+  cover_169: '写入 YAML 的 cover_169：B站 16:9 封面',
+};
+let pickerReturnFocus = null;   // 关闭选择器后把焦点还给触发它的按钮
+
+function openPickerFrame(src, title, targetText) {
+  const mask = $('pickerMask');
+  if (!mask) return;
+  $('pickerTitle').textContent = title;
+  const target = $('pickerTarget');
+  target.textContent = targetText;
+  target.title = targetText;
+  // 每次打开重新加载 iframe，拿到干净的候选列表；加载完把焦点移进选择器，Ctrl+V 直接粘贴到选择器
+  const frame = $('pickerFrame');
+  const ae = document.activeElement;
+  pickerReturnFocus = (ae && ae !== frame && ae !== document.body) ? ae : null;
+  frame.onload = () => {
+    if (!mask.classList.contains('show')) return;
+    try { frame.contentWindow.focus(); } catch (e) {}
+  };
+  frame.src = src;
+  mask.classList.add('show');
+}
+
+function openPicker() {
+  const inbox = appState.inbox_dir || '';
+  openPickerFrame('/picker?t=' + Date.now(), '选择素材', `上传到：${inbox || '素材目录'}`);
+}
+
+// 更换封面：选择器进入封面模式（只收图片、单选、粘贴截图），选中后保存到视频同目录并写入同名 YAML
+function openCoverPicker(vp, slot) {
+  const a = assets.find(x => x.video_path === vp);
+  if (!a) return;
+  const label = COVER_SLOT_LABELS[slot] || slot;
+  const dir = vp.replace(/[\\/][^\\/]+$/, '');
+  const qs = new URLSearchParams({ mode: 'cover', slot, video: vp, label });
+  openPickerFrame('/picker?' + qs.toString() + '&t=' + Date.now(), `更换封面 · ${label}`, `保存到：${dir}（写入 ${a.stem}.yaml）`);
+}
+function closePicker() {
+  const mask = $('pickerMask');
+  if (!mask || !mask.classList.contains('show')) return;
+  mask.classList.remove('show');
+  const frame = $('pickerFrame');
+  frame.src = 'about:blank';
+  // 把焦点从 iframe 拉回主页面（否则关闭后 Esc / 快捷键都落在 about:blank 里没反应）
+  try { if (frame.contentWindow) frame.contentWindow.blur(); } catch (e) {}
+  try {
+    if (pickerReturnFocus && pickerReturnFocus.isConnected) pickerReturnFocus.focus();
+    else window.focus();
+  } catch (e) {}
+}
+
+// 上传完成后刷新素材列表并自动勾选新出现的素材
+async function refreshAssetsAfterUpload(okCount, failCount = 0) {
+  const prev = new Set(assets.map(a => a.video_path));
+  await scanAssets('refresh');
+  for (const a of assets) if (!prev.has(a.video_path)) { selected.add(a.video_path); drafts.set(a.video_path, makeDraftFromAsset(a)); }
+  renderAssets(); renderEnqueueBtnText();
+  const curScan = ($('scanDir').value || '').trim();
+  const dirLabel = appState.inbox_dir || '素材目录';
+  if (curScan && appState.inbox_dir && curScan !== appState.inbox_dir) {
+    toast(`已上传 ${okCount} 个文件到 ${dirLabel}，但当前扫描目录是 ${curScan}，切换到素材目录后才能看到`, 'error');
+  } else if (failCount) {
+    toast(`已上传 ${okCount} 个文件到 ${dirLabel}，${failCount} 个失败（已留在选择窗口里，可重试或移除）`, 'error');
+  } else {
+    toast(`已上传 ${okCount} 个文件到 ${dirLabel}（已自动加入勾选）`, 'success');
+  }
+}
+
+// 接收素材选择器（iframe）的上传结果 / 取消通知
+window.addEventListener('message', async e => {
+  if (e.origin !== location.origin) return;
+  const d = e.data || {};
+  if (d.type === 'materials:cancel') { closePicker(); return; }
+  if (d.type === 'cover:changed') {
+    closePicker();
+    const vp = d.video_path || '';
+    const label = COVER_SLOT_LABELS[d.slot] || d.slot || '封面';
+    await scanAssets('refresh');
+    renderAssets(); renderEnqueueBtnText();
+    if (drawerState && drawerState.mode === 'asset' && drawerState.key === vp) openAssetDrawer(vp, true);
+    toast(`封面已更换（${label}）并写入同名 YAML${d.created ? '（新建）' : '（原文件已备份）'}：${d.name || ''}`, 'success');
+    return;
+  }
+  if (d.type === 'materials:uploaded') {
+    const ok = d.uploaded || 0, fail = d.failed || 0;
+    if (fail === 0) closePicker();   // 全部成功才关闭；有失败时留在选择器里重试/移除
+    if (ok > 0) await refreshAssetsAfterUpload(ok, fail);
+    else if (fail > 0) toast(`上传失败：${(d.errors || []).slice(0, 2).join('；')}`, 'error');
+  }
+});
+
+// 选择器弹窗打开时，如果焦点还在父页面，把 Ctrl+V 粘贴到的文件转发给选择器
+window.addEventListener('paste', e => {
+  const mask = $('pickerMask');
+  if (!mask || !mask.classList.contains('show')) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const files = Array.from(cd.files || []);
+  if (!files.length && cd.items) {
+    for (const it of cd.items) { if (it.kind === 'file') { const f = it.getAsFile(); if (f) files.push(f); } }
+  }
+  if (!files.length) return;
+  e.preventDefault();
+  try {
+    const cw = $('pickerFrame').contentWindow;
+    if (cw && typeof cw.__pickerPasteFiles === 'function') cw.__pickerPasteFiles(files);
+  } catch (err) {}
+});
 
 // ---------- 入队前预检与入队 ----------
 async function precheckItems(items) {
@@ -1003,6 +1208,15 @@ function openAssetDrawer(vp, forceRebuild = false) {
     ? `<div class="cover-strip">${covers.map((c, ci) => `<div class="cover-mini" data-action="preview-cover" data-vp="${esc(vp)}" data-ci="${ci}" title="${esc(c.path || '')}"><img src="${c.url}" alt=""><span>${esc(c.label)}</span></div>`).join('')}</div>`
     : '<div class="small muted">无封面（将使用平台自动截帧）</div>';
 
+  const slotBtns = `
+    <div class="row" style="gap:5px;margin-top:7px" title="更换封面：选择一张图片替换对应槽位；图片保存到视频同目录，并写入同名 YAML（原 YAML 自动备份）">
+      <span class="small muted">更换封面：</span>
+      <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover" title="更换主封面：平台默认封面 / B站空间封面，也是抖音兜底封面">主封面</button>
+      <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover_43" title="更换 4:3 封面：抖音 4:3 封面 / B站首页推荐 4:3 封面">4:3</button>
+      <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover_34" title="更换 3:4 竖封面：抖音 3:4 封面">3:4</button>
+      <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover_169" title="更换 16:9 封面：B站 16:9 封面">16:9</button>
+    </div>`;
+
   const platHtml = pluginNames().map(p => {
     const ov = d.platOv[p] || {};
     const accs = appState.accounts.filter(x => x.platform === p);
@@ -1051,6 +1265,7 @@ function openAssetDrawer(vp, forceRebuild = false) {
     <video controls preload="metadata" src="${a.video_url}" style="width:100%;max-height:240px;background:#000;border-radius:8px"></video>
     <div class="small muted" style="margin-top:8px">已配对封面（点击看大图）：</div>
     ${strip}
+    ${slotBtns}
     <div class="field" style="margin-top:10px">
       <label>默认标题 <span id="titleLenHint" class="small muted" style="float:right"></span></label>
       <input type="text" data-df="title" value="${esc(d.title)}">
@@ -1434,13 +1649,21 @@ function previewVideoPath(vp) {
 function previewCoverByIdx(i, ci) {
   const a = assets[i];
   if (!a) return;
-  const covers = (a.cover_previews && a.cover_previews.length) ? a.cover_previews : [{ label: '封面', name: a.cover_name, url: a.cover_url, path: a.cover_path }];
+  const covers = (a.cover_previews && a.cover_previews.length) ? a.cover_previews : [{ label: '封面', slot: 'cover', name: a.cover_name, url: a.cover_url, path: a.cover_path }];
   const c = covers[ci] || covers[0];
   if (!c) return;
+  const slot = c.slot || 'cover';
   $('modalTitle').textContent = `封面预览 · ${c.label}`;
   $('modalBody').innerHTML = `
     <div class="preview-stage"><img src="${c.url}" alt="${esc(c.label)}" onload="const el=document.getElementById('coverDim'); if(el) el.textContent=this.naturalWidth+' × '+this.naturalHeight+' px'"></div>
-    <div class="panel-bd small preview-info"><p><b>尺寸：</b><span id="coverDim">读取中...</span></p><p style="word-break:break-all"><b>文件：</b>${esc(c.name)} ｜ <b>路径：</b>${esc(c.path || '')}</p></div>`;
+    <div class="panel-bd small preview-info">
+      <p><b>尺寸：</b><span id="coverDim">读取中...</span></p>
+      <p style="word-break:break-all"><b>文件：</b>${esc(c.name)} ｜ <b>路径：</b>${esc(c.path || '')}</p>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="sm primary" data-action="change-cover" data-vp="${esc(a.video_path)}" data-slot="${esc(slot)}" title="选择一张新图片替换这张封面（保存到视频同目录并写入同名 YAML，原 YAML 自动备份）">更换封面（${esc(c.label)}）</button>
+        <span class="small muted">${esc(COVER_SLOT_HINTS[slot] || '')}</span>
+      </div>
+    </div>`;
   openModal();
 }
 function showTaskScreenshot(id) {
@@ -1646,6 +1869,7 @@ function rerenderLogs() {
 // ---------- 状态加载与 SSE ----------
 async function loadState(force = false) {
   try {
+    const prevInbox = appState.inbox_dir || '';
     appState = await api('/api/state?limit=400');
     liveStreams = Object.assign({}, appState.live_streams || {});
     renderWorker();
@@ -1658,7 +1882,12 @@ async function loadState(force = false) {
       // 抽屉打开时不覆盖用户正在编辑的表单，仅更新右上角详情入口
       if (!t) closeDrawer();
     }
-    if (!$('scanDir').value) $('scanDir').value = appState.inbox_dir;
+    const curScan = ($('scanDir').value || '').trim();
+    // 首次加载 / 输入框还是旧配置值（含别处改了 inbox_dir）时，跟随配置里的素材目录
+    if (!curScan || (prevInbox && curScan === prevInbox && prevInbox !== appState.inbox_dir)) {
+      $('scanDir').value = appState.inbox_dir;
+    }
+    updateInboxDirStatus();
     if (!$('scanDir').dataset.inited) {
       $('scanDir').dataset.inited = '1';
       $('scanRecursive').checked = appState.scan_recursive !== false;
@@ -1770,6 +1999,7 @@ document.addEventListener('click', async e => {
   if (e.target === $('modalMask')) { closeModal(); return; }
   if (e.target === $('drawerMask')) { closeDrawer(); return; }
   if (e.target === $('confirmMask')) { settleConfirm(false); return; }
+  if (e.target === $('pickerMask')) { closePicker(); return; }
 
   const stopWrap = e.target.closest('[data-action-stop]');
   const actionEl = e.target.closest('[data-action]');
@@ -1791,7 +2021,17 @@ document.addEventListener('click', async e => {
     case 'login-account': await loginAccount(actionEl.dataset.name); break;
     case 'check-accounts': await checkAccounts(); break;
 
-    case 'upload-click': $('uploadInput').click(); break;
+    case 'upload-click': openPicker(); break;
+    case 'close-picker': closePicker(); break;
+    case 'change-cover': {
+      if (!vp) break;
+      // 从封面预览弹窗点「更换封面」时先关预览（预览弹窗层级高于选择器弹窗），再打开选择器
+      if ($('modalMask').classList.contains('show')) closeModal();
+      openCoverPicker(vp, actionEl.dataset.slot || 'cover');
+      break;
+    }
+    case 'pick-folder': await pickFolder(); break;
+    case 'save-inbox-dir': await saveInboxDir($('scanDir').value); break;
     case 'scan-assets': await scanAssets('manual'); toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'); break;
     case 'select-all-assets': filteredAssets().forEach(a => selected.add(a.video_path)); renderAssets(); renderEnqueueBtnText(); break;
     case 'select-none-assets': selected.clear(); renderAssets(); renderEnqueueBtnText(); break;
@@ -1976,6 +2216,7 @@ document.addEventListener('change', e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'scanDir') { updateInboxDirStatus(); return; }
   if (t.id === 'assetFilter') { assetFilterText = t.value; renderAssets(); return; }
   if (t.id === 'taskSearch') { taskSearchText = t.value; lastTaskSig = ''; renderTasks(); return; }
   if (t.id === 'taskPlatFilter') { taskPlatFilterVal = t.value; lastTaskSig = ''; renderTasks(); return; }
@@ -2005,9 +2246,15 @@ $('liveImg').addEventListener('error', onLiveMainImgError);
 $('liveScreenWrap').addEventListener('click', previewLive);
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'scanDir') {
+    e.preventDefault();
+    scanAssets('manual').then(() => toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'));
+    return;
+  }
   if (e.key !== 'Escape') return;
   if ($('confirmMask').classList.contains('show')) { settleConfirm(false); return; }
   if ($('modalMask').classList.contains('show')) { closeModal(); return; }
+  if ($('pickerMask').classList.contains('show')) { closePicker(); return; }
   if (drawerState) { closeDrawer(); return; }
   if ($('livePanel').classList.contains('live-maximized')) toggleLiveMax(false);
 });
