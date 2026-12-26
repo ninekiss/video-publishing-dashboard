@@ -1143,7 +1143,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
     def sse_events():
         def stream():
             with bus.subscribe() as q:
-                hello = json.dumps({"type": "hello", "data": {"logs": list(bus.log_history)[-200:]}}, ensure_ascii=False)
+                hello = json.dumps({"type": "hello", "data": {"logs": list(bus.log_history)[-500:]}}, ensure_ascii=False)
                 yield f"data: {hello}\n\n"
                 while True:
                     try:

@@ -41,10 +41,20 @@
   .dot.red { background: var(--red); }
   .dot.amber { background: var(--amber); }
   .sep { width: 1px; height: 22px; background: var(--border); }
-  .safety-switch { display: inline-flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); }
-  .safety-switch button { border: none; border-radius: 0; padding: 6px 12px; font-weight: 600; background: var(--panel2); color: var(--muted); }
-  .safety-switch button.active-safe { background: rgba(34,197,94,.2); color: var(--green-text); box-shadow: inset 0 0 0 1px rgba(34,197,94,.5); }
-  .safety-switch button.active-live { background: rgba(239,68,68,.25); color: var(--red-text-soft); box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
+  /* 安全总开关：滑动 toggle switch（开=演练保护/绿，关=正式发表/红；点击切换仍走 setSafetyProtected 的确认保护） */
+  .safety-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-strong); font-weight: 600; font-size: var(--fs-12); line-height: 1.2; }
+  .safety-toggle .sw-track { position: relative; width: 32px; height: 18px; border-radius: 999px; border: 1px solid transparent; flex-shrink: 0; transition: background .18s var(--ease), border-color .18s var(--ease); }
+  .safety-toggle .sw-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .18s var(--ease), background .18s var(--ease); }
+  .safety-toggle .sw-label { min-width: 52px; text-align: left; display: inline-block; }
+  .safety-toggle.is-safe { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.5); color: var(--green-text); }
+  .safety-toggle.is-safe .sw-track { background: var(--green); }
+  .safety-toggle.is-safe .sw-thumb { transform: translateX(14px); }
+  button.safety-toggle.is-safe:hover { border-color: var(--green); color: var(--green-text); background: rgba(34,197,94,.18); }
+  .safety-toggle.is-live { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.55); color: var(--red-text-soft); }
+  .safety-toggle.is-live .sw-track { background: rgba(239,68,68,.35); border-color: rgba(239,68,68,.6); }
+  .safety-toggle.is-live .sw-thumb { transform: translateX(0); background: #fca5a5; }
+  button.safety-toggle.is-live:hover { border-color: var(--red); color: var(--red-text-soft); background: rgba(239,68,68,.18); }
+  .icon-close { width: 24px; height: 24px; padding: 0; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   /* 运行设置 popover（层级令牌 --z-popover=45：高于顶栏 40，低于抽屉遮罩 110） */
   .popover-anchor { position: relative; }
   .popover { position: absolute; top: calc(100% + 6px); right: 0; width: 300px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(0,0,0,.5); padding: 11px 12px; z-index: var(--z-popover); display: none; text-align: left; font-weight: normal; }
@@ -73,7 +83,7 @@
   .acc-pop-row:last-of-type { border-bottom: none; }
   .acc-pop-main { min-width: 0; flex: 1; }
   .acc-pop-status { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: var(--fs-11); color: var(--muted); }
-  .plat-tag { font-size: var(--fs-11); padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: var(--accent-text); white-space: nowrap; }
+  .plat-tag { display: inline-flex; align-items: center; line-height: 1.25; font-size: var(--fs-11); padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: var(--accent-text); white-space: nowrap; flex-shrink: 0; }
   .plat-tag.douyin { background: rgba(244,63,94,.16); color: #fda4af; }
   .plat-tag.bilibili { background: rgba(56,189,248,.18); color: var(--accent-text); }
 
@@ -115,14 +125,57 @@
   .asset-row-dot.dirty { background: var(--accent); }
   .asset-row-title .tag-dirty { margin-left: 6px; vertical-align: middle; }
   .asset-sub-line { display: flex; align-items: center; gap: 5px; margin-top: 4px; min-width: 0; font-size: var(--fs-11); color: var(--muted); }
-  .asset-sub-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .asset-sub-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+  .asset-sub-plats { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .sub-sep { color: var(--muted); opacity: .6; flex-shrink: 0; }
+
+  /* 路径选择器 chip（P1） */
+  .path-chip-bar { display: flex; align-items: center; margin-bottom: 8px; }
+  .path-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; flex: 1; justify-content: flex-start; padding: 4px 9px; background: var(--panel2); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--fs-12); color: var(--text); }
+  .path-chip:hover { border-color: var(--accent); color: var(--text); }
+  .path-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; font-family: var(--font-mono); font-size: var(--fs-11); }
+  .path-chip-ic { display: inline-flex; color: var(--accent); flex-shrink: 0; }
+  .path-chip.path-unsaved { border-color: rgba(245,158,11,.6); }
+  .path-warn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+  .path-caret { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-1px); flex-shrink: 0; opacity: .65; margin-right: 3px; }
+  .path-pop { left: 0; right: auto; width: 348px; max-width: calc(100vw - 32px); }
+
+  /* 选中后浮出的批量操作条（sticky 底部，不常驻占位列表高度；弹层常驻 DOM 向上展开） */
+  #assetPanel { overflow: visible; }
+  #assetPanel > .panel-hd { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .asset-float-wrap { position: sticky; bottom: 10px; z-index: 30; padding: 0 10px 10px; }
+  .asset-float-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; background: var(--panel3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .af-count { font-size: var(--fs-12); color: var(--text); white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .bulk-pop { top: auto; bottom: calc(100% + 8px); left: 0; right: 0; width: auto; max-height: min(580px, calc(100vh - 120px)); overflow-y: auto; z-index: 1; }
+
+  /* 队列卡片两层主体 + hover/focus-within 操作 */
+  .tc-top { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .tc-title { font-weight: 600; flex: 1; min-width: 0; }
+  .tc-sub { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+  .tc-prog { width: 76px; flex-shrink: 0; margin: 0; }
+  .tc-pct { font-size: var(--fs-11); color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; width: 32px; text-align: right; }
+  .task-card-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
+  .task-card:hover .task-card-acts, .task-card:focus-within .task-card-acts { opacity: 1; pointer-events: auto; }
+  .task-mode-badge { font-size: var(--fs-11); padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+  .task-mode-badge.dry { background: rgba(245,158,11,.14); color: var(--amber-text); }
+  .task-mode-badge.real { background: rgba(34,197,94,.14); color: var(--green-text); }
+
+  /* 抽屉分组标题提示与继承来源 chip */
+  .sec-hint { font-weight: normal; font-size: var(--fs-11); color: var(--muted); }
+  .src-chain { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; padding: 6px 8px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); }
+  .src-chip { font-size: var(--fs-11); padding: 2px 8px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); color: var(--text-2); cursor: pointer; font-weight: normal; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src-chip:hover { border-color: var(--accent); color: var(--accent); }
   .tag-warn { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(245,158,11,.18); color: var(--amber-text); }
   .tag-dirty { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(56,189,248,.18); color: var(--accent-text); }
   .tag-ok { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(34,197,94,.16); color: var(--green-text); }
   .tag-err { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(239,68,68,.2); color: var(--red-text-soft); }
 
   details.coll { border: 1px solid var(--border); border-radius: var(--radius-md); background: rgba(255,255,255,.015); margin-bottom: 8px; }
-  details.coll summary { cursor: pointer; padding: 7px 10px; font-size: 12px; color: var(--text); font-weight: 600; user-select: none; }
+  details.coll summary { cursor: pointer; padding: 8px 10px; font-size: 12px; color: var(--text); font-weight: 600; user-select: none; display: flex; align-items: center; gap: 8px; list-style: none; }
+  details.coll summary::-webkit-details-marker { display: none; }
+  details.coll summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); flex-shrink: 0; transition: transform var(--dur) var(--ease); }
+  details.coll[open] > summary::before { transform: rotate(45deg); }
+  details.coll summary > .sec-hint { margin-left: auto; font-weight: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .coll-bd { padding: 0 10px 10px; }
   .field { margin-bottom: 8px; }
   .field label { display: block; margin-bottom: 3px; }
@@ -228,6 +281,29 @@
   .toast { position: fixed; right: 18px; bottom: 18px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; max-width: 420px; transition: right .2s var(--ease); }
   body.drawer-open .toast { right: min(578px, calc(94vw + 18px)); max-width: min(360px, calc(100vw - 600px)); }
   .toast-item { background: var(--panel3); border: 1px solid var(--accent); padding: 10px 14px; border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; font-size: 12px; }
+
+  /* 桌面独立滚动布局（宽屏 ≥1351px）：顶栏固定，三栏撑满一屏，列表各自内部滚动 */
+  @media (min-width: 1351px) {
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .topbar { flex-shrink: 0; }
+    .layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding-bottom: 12px; }
+    .col-left, .col-mid, .col-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .col-resizer { min-height: 0; height: auto; align-self: stretch; }
+    .col-left > .panel { flex: 1; min-height: 0; margin-bottom: 0; display: flex; flex-direction: column; }
+    .col-left .panel-bd { flex-shrink: 0; }
+    #assetListWrap { flex: 1; min-height: 0; overflow-y: auto; }
+    .col-mid > .panel { flex: 1; min-height: 0; margin-bottom: 0; display: flex; flex-direction: column; }
+    .col-mid > .panel > .panel-bd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .col-mid .panel-bd > .stat-chips, .col-mid .panel-bd > .row { flex-shrink: 0; }
+    #taskList { flex: 1; min-height: 0; overflow-y: auto; }
+    #livePanel { flex: none; }
+    #logPanel { flex: 1; min-height: 0; margin-bottom: 0; display: flex; flex-direction: column; }
+    #logPanel .panel-bd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #logPanel .panel-bd > .row { flex-shrink: 0; }
+    #logPanel .log-box { flex: 1; min-height: 100px; height: auto; }
+    /* 批量条停靠在列表滚动区下方，不覆盖最后一行；批量弹层仍向上弹出 */
+    .asset-float-wrap { position: static; flex-shrink: 0; padding: 0 10px 10px; }
+  }
   .toast-item.error { border-color: var(--red); } .toast-item.success { border-color: var(--green); }
 </style>
 </head>
@@ -238,10 +314,7 @@
   <span class="badge" id="workerBadge" title="Worker 运行状态"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
   <button class="primary" id="btnWorkerToggle" data-action="start-daemon" title="启动 Worker：持续守护队列，有新任务自动执行">启动 Worker</button>
   <div class="sep"></div>
-  <div class="safety-switch" title="安全总开关：演练保护开启时，入队和执行都强制只填不发。解除保护后新入队的任务才会真发，已入队的演练任务仍保持演练。">
-    <button id="btnSafetyOn" class="active-safe" data-action="safety-on" data-icon="lock">演练保护中</button>
-    <button id="btnSafetyOff" data-action="safety-off" data-icon="lock-open">允许正式发表</button>
-  </div>
+  <button type="button" id="safetyToggle" class="safety-toggle is-safe" data-action="safety-toggle" role="switch" aria-checked="true" title="安全总开关（点击切换）：开启（绿）时入队与执行强制演练只填不发；关闭（红）后新入队任务可正式发表（需二次确认）"><span class="sw-track" aria-hidden="true"><span class="sw-thumb"></span></span><span class="sw-label" id="safetyToggleLabel">演练保护</span></button>
   <div class="popover-anchor">
     <button id="btnAccounts" data-action="toggle-pop" data-pop="accPop" data-icon="user" aria-haspopup="true" aria-expanded="false" title="账号登录状态（点击展开扫码登录与检测）"><span id="accSummaryText">账号</span><span class="dot" id="accSummaryDot" style="width:6px;height:6px;margin-left:2px" title="账号登录状态汇总"></span></button>
     <div class="popover acc-pop" id="accPop" role="dialog" aria-label="账号登录状态">
@@ -280,57 +353,62 @@
         </div>
       </div>
       <div class="panel-bd">
-        <div class="row" style="margin-bottom:4px">
-          <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1;min-width:120px">
-          <button class="sm" id="btnPickFolder" data-action="pick-folder" data-icon="folder" title="弹出系统文件夹选择框；选中的文件夹会写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">选择文件夹</button>
-          <label class="row" style="gap:3px;white-space:nowrap" title="多级配置继承：全局 defaults → 上级公共配置 → 本目录公共配置 → 视频同名 yaml">
-            <input type="checkbox" id="scanRecursive" checked> 递归
-          </label>
+        <div class="path-chip-bar">
+          <div class="popover-anchor" style="flex:1;min-width:0">
+            <button class="path-chip" id="btnPathChip" data-action="toggle-pop" data-pop="pathPop" data-icon="folder" aria-haspopup="true" aria-expanded="false" title="素材目录：点击切换文件夹、输入路径或设置递归">
+              <span class="path-chip-label" id="pathChipLabel">素材目录</span><span class="path-warn-dot" id="pathMismatchDot" style="display:none" title="当前扫描目录与已保存的上传目录不一致"></span><span class="path-caret" aria-hidden="true"></span>
+            </button>
+            <div class="popover path-pop" id="pathPop" role="dialog" aria-label="素材目录设置">
+              <div class="pop-title"><span>素材目录</span><span class="small muted" style="font-weight:normal">临时扫描不改配置</span></div>
+              <div class="field"><label for="scanDir">扫描目录路径</label><input type="text" id="scanDir" placeholder="输入目录路径，回车临时扫描" style="width:100%"></div>
+              <div class="row" style="gap:6px;margin-bottom:8px">
+                <button class="sm" data-action="scan-input-close" data-icon="refresh-cw" style="flex:1">扫描此路径</button>
+                <button class="sm" id="btnPickFolder" data-action="pick-folder" data-icon="folder" title="弹出系统文件夹选择框；选中的文件夹会写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里" style="flex:1">切换文件夹…</button>
+              </div>
+              <label class="row small" style="gap:6px;color:var(--text)" title="多级配置继承：全局 defaults → 上级公共配置 → 本目录公共配置 → 视频同名 yaml"><input type="checkbox" id="scanRecursive" checked> 递归扫描子目录</label>
+              <div class="dir-status" id="inboxDirStatus" style="margin:8px 0 0"></div>
+            </div>
+          </div>
         </div>
-        <div class="dir-status" id="inboxDirStatus"></div>
         <div class="row" style="margin-bottom:8px">
           <input type="text" id="assetFilter" placeholder="筛选文件名 / 标题..." style="flex:1">
           <button class="sm" data-action="select-all-assets">全选</button>
           <button class="sm" data-action="select-none-assets">清空</button>
         </div>
-
-        <details class="coll" id="bulkPanel" open>
-          <summary>批量编辑与平台设置（当前已选 <span id="selCountLabel" style="color:var(--accent)">0</span> 条）</summary>
-          <div class="coll-bd">
+      </div>
+      <div class="panel-bd" style="padding-top:0;padding-bottom:8px" id="assetListWrap">
+        <div id="assetList"><div class="muted small">正在加载素材...</div></div>
+      </div>
+      <div class="asset-float-wrap" id="assetFloatWrap" style="display:none">
+        <div class="asset-float-bar popover-anchor" role="region" aria-label="已选素材批量操作">
+          <label class="af-count" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;margin:0" title="勾选全选当前筛选出的素材，取消勾选则清空已选"><input type="checkbox" id="assetFloatCheck" style="margin:0;flex-shrink:0"><span>已选 <b id="selCountFloat">0</b> 项</span></label>
+          <div class="row" style="gap:5px;flex-wrap:nowrap">
+            <button class="sm" id="btnBulkEdit" data-action="toggle-pop" data-pop="bulkEditPop" data-icon="sliders-horizontal" aria-haspopup="true" aria-expanded="false">批量编辑</button>
+            <button class="sm primary" id="btnEnqueueSelected" data-action="enqueue-selected" style="font-weight:600">加入队列</button>
+          </div>
+          <div class="popover bulk-pop" id="bulkEditPop" role="dialog" aria-label="批量编辑与平台设置">
+            <div class="pop-title"><span>批量编辑（已选 <span id="selCountLabel" style="color:var(--accent)">0</span> 条）</span><button type="button" class="icon-close" data-action="close-pop" data-icon="x" title="关闭批量编辑（Esc）" aria-label="关闭批量编辑"></button></div>
             <div class="field">
               <label>目标平台（点「应用到已选」统一覆盖所选素材的平台）</label>
               <div class="row" id="bulkPlatforms" style="margin-bottom:6px"></div>
-              <div class="row" style="justify-content:flex-end">
-                <button class="sm" data-action="apply-bulk-platforms">应用平台到已选</button>
-              </div>
+              <div class="row" style="justify-content:flex-end"><button class="sm" data-action="apply-bulk-platforms">应用平台到已选</button></div>
             </div>
             <div class="field">
               <label>标题模板（支持 {stem} 视频名、{dir} 目录名、{n} 序号）</label>
-              <div class="row" style="flex-wrap:nowrap">
-                <input type="text" id="bulkTitleTpl" placeholder="例如：{stem} | 第{nn}期" style="flex:1">
-                <button class="sm" data-action="apply-title-tpl">套用已选</button>
-              </div>
+              <div class="row" style="flex-wrap:nowrap"><input type="text" id="bulkTitleTpl" placeholder="例如：{stem} | 第{nn}期" style="flex:1"><button class="sm" data-action="apply-title-tpl">套用已选</button></div>
             </div>
             <div class="field">
               <label>批量追加标签（逗号分隔，与原有标签合并去重）</label>
-              <div class="row" style="flex-wrap:nowrap">
-                <input type="text" id="bulkAddTags" placeholder="AI视频, 日常" style="flex:1">
-                <button class="sm" data-action="apply-add-tags">追加已选</button>
-              </div>
+              <div class="row" style="flex-wrap:nowrap"><input type="text" id="bulkAddTags" placeholder="AI视频, 日常" style="flex:1"><button class="sm" data-action="apply-add-tags">追加已选</button></div>
             </div>
             <div class="row" style="justify-content:space-between;margin-top:4px">
               <label class="row" style="gap:4px"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
-              <button class="sm" data-action="save-selected-yaml" data-icon="save" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存到 YAML</button>
+              <button class="sm" data-action="save-selected-yaml" data-icon="save" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存 YAML</button>
             </div>
+            <div class="pop-divider"></div>
+            <div class="small muted" id="bulkActionHint" style="line-height:1.5">勾选素材后可批量改文案并保存 YAML，或直接入队。</div>
           </div>
-        </details>
-      </div>
-      <div style="padding:9px 12px; border-top:1px solid var(--border); background:var(--panel)" id="assetBulkFooter">
-        <div class="small muted" id="bulkActionHint" style="margin-bottom:7px">勾选素材后可批量改文案并保存 YAML，或直接入队。点列表行打开右侧编辑抽屉。</div>
-        <button class="primary" id="btnEnqueueSelected" data-action="enqueue-selected" style="width:100%;padding:7px 12px;font-weight:600">批量加入队列</button>
-      </div>
-      <div class="panel-bd" style="padding-top:0" id="assetListWrap">
-        <div id="assetList"><div class="muted small">正在加载素材...</div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -384,7 +462,7 @@
             <option value="sd">省流</option>
           </select>
           <label class="row small" style="gap:3px"><input type="checkbox" id="liveAuto" checked> 自动跟随</label>
-          <select id="liveTaskSelect" style="width:auto;max-width:130px"><option value="">空闲中</option></select>
+          <select id="liveTaskSelect" style="width:180px;max-width:100%;text-overflow:ellipsis" title="实时画面跟随的任务（空闲时显示最近画面）"><option value="">空闲中（最近画面）</option></select>
           <button class="sm" data-action="live-preview" id="btnLivePreview" data-icon="eye">预览</button>
           <button class="sm" data-action="live-max" id="btnLiveMax" data-icon="maximize-2">放大</button>
         </div>
@@ -401,7 +479,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="logPanel">
       <div class="panel-hd">
         <span>实时日志 <span class="small muted" style="font-weight:normal">（点击带任务号的日志看详情）</span></span>
         <div class="row" style="gap:6px">
@@ -617,8 +695,13 @@ function renderWorker() {
   }
   const d = w.opts?.dry_run_override;
   const safe = d === true;
-  $('btnSafetyOn').className = safe ? 'active-safe' : '';
-  $('btnSafetyOff').className = safe ? '' : 'active-live';
+  const st = $('safetyToggle');
+  if (st) {
+    st.className = 'safety-toggle ' + (safe ? 'is-safe' : 'is-live');
+    st.setAttribute('aria-checked', safe ? 'true' : 'false');
+    const lbl = $('safetyToggleLabel');
+    if (lbl) lbl.textContent = safe ? '演练保护' : '正式发表';
+  }
   if (d === false) {
     $('safetyNote').textContent = '强制正式覆盖中（所有任务都会真发！）';
     $('safetyNote').style.color = 'var(--red-text-soft)';
@@ -634,13 +717,38 @@ function renderWorker() {
   renderEnqueueBtnText();
 }
 
+function syncAssetFloatCheck() {
+  const cb = $('assetFloatCheck');
+  if (!cb) return;
+  const fl = filteredAssets();
+  const inSel = fl.filter(a => selected.has(a.video_path)).length;
+  cb.checked = fl.length > 0 && inSel === fl.length;
+  cb.indeterminate = inSel > 0 && !cb.checked;
+  cb.title = cb.checked ? '取消全选（清空所有勾选）' : '全选当前筛选出的素材';
+}
+
 function renderEnqueueBtnText() {
+  syncAssetFloatCheck();
   const n = [...selected].length;
   const btn = $('btnEnqueueSelected');
-  btn.innerHTML = ico('send', 14) + `批量加入队列（已选 ${n} 个）`;
-  btn.className = isSafetyProtected() ? 'primary' : 'danger-solid';
-  $('selCountLabel').textContent = String(n);
-  $('bulkActionHint').textContent = isSafetyProtected()
+  if (btn) {
+    btn.innerHTML = ico('send', 13) + (n > 0 ? `加入队列（${n}）` : '加入队列');
+    btn.className = 'sm ' + (isSafetyProtected() ? 'primary' : 'danger-solid');
+  }
+  const fw = $('assetFloatWrap');
+  if (fw) fw.style.display = n > 0 ? '' : 'none';
+  const cf = $('selCountFloat');
+  if (cf) cf.textContent = String(n);
+  if (n === 0) {
+    const bpop = $('bulkEditPop');
+    if (bpop && bpop.classList.contains('show')) {
+      closeAllPops();
+    }
+  }
+  const sl = $('selCountLabel');
+  if (sl) sl.textContent = String(n);
+  const bh = $('bulkActionHint');
+  if (bh) bh.textContent = isSafetyProtected()
     ? '当前处于演练保护：入队的任务带演练标记，且 Worker 强制只填不发。'
     : '演练保护已解除：新入队的任务将按正式发表执行（入队前仍需二次确认明细）。';
 }
@@ -930,16 +1038,38 @@ async function scanAssets(mode = 'initial') {
 }
 
 // ---------- 素材目录（inbox_dir）：选择文件夹 / 写入配置 ----------
+function shortDirLabel(p) {
+  const norm = String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!norm) return '选择素材目录';
+  const lower = norm.toLowerCase();
+  const idx = lower.lastIndexOf('/inbox/');
+  if (idx >= 0) return norm.slice(idx + 1);
+  if (lower.endsWith('/inbox') || lower === 'inbox') return 'inbox';
+  const parts = norm.split('/');
+  return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : norm;
+}
+
 function updateInboxDirStatus() {
   const el = $('inboxDirStatus');
   if (!el) return;
   const saved = appState.inbox_dir || '';
   const cur = ($('scanDir').value || '').trim();
-  if (!cur || !saved || cur === saved) {
-    el.innerHTML = `素材目录已写入 config.yaml：<b>${esc(saved)}</b> · 上传素材会保存到这里`;
+  const mismatch = !!(cur && saved && cur !== saved);
+  const chipLabel = $('pathChipLabel');
+  if (chipLabel) chipLabel.textContent = shortDirLabel(cur || saved);
+  const chipBtn = $('btnPathChip');
+  if (chipBtn) {
+    chipBtn.classList.toggle('path-unsaved', mismatch);
+    chipBtn.title = `当前扫描目录：${cur || '（未设置）'}\n上传保存目录（config.yaml）：${saved || '（未设置）'}\n点击切换文件夹、输入路径或设置递归`;
+  }
+  const md = $('pathMismatchDot');
+  if (md) md.style.display = mismatch ? 'block' : 'none';
+  if (!mismatch) {
+    el.innerHTML = `已写入 config.yaml：<b title="${esc(saved)}">${esc(shortDirLabel(saved))}</b> · 上传素材保存到这里`;
   } else {
-    el.innerHTML = `<span class="dir-warn">输入框路径尚未写入配置</span>（已保存：${esc(saved)}）` +
-      ` <button class="sm" data-action="save-inbox-dir" title="把输入框里的路径写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">${ico('save', 11)}保存为素材目录</button>`;
+    el.innerHTML = `<div class="dir-warn" style="margin-bottom:4px">当前只是临时扫描目录，与上传保存目录不同</div>` +
+      `<div style="word-break:break-all">上传落盘：${esc(saved)}</div>` +
+      `<button class="sm" data-action="save-inbox-dir" style="margin-top:5px" title="把当前输入的路径写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">${ico('save', 11)}改为上传保存目录</button>`;
   }
 }
 
@@ -958,6 +1088,7 @@ async function saveInboxDir(dir) {
     } else {
       await scanAssets('refresh');
     }
+    closeAllPops();
     toast(`素材目录已写入 config.yaml：${r.inbox_dir}` + (r.created ? '（已新建文件夹）' : '') + '，上传素材将保存到这里', 'success');
   } catch (e) { toast('保存素材目录失败: ' + e.message, 'error'); }
 }
@@ -975,7 +1106,7 @@ async function pickFolder() {
     toast('打开系统文件夹选择框失败: ' + e.message + '（可直接在输入框粘贴路径，再点「保存为素材目录」）', 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = ico('folder', 12) + '<span>选择文件夹</span>';
+    btn.innerHTML = ico('folder', 12) + '<span>切换文件夹…</span>';
   }
 }
 
@@ -1031,7 +1162,7 @@ function renderAssets() {
       </div>
       <div class="asset-row-main">
         <div class="asset-row-title" title="${esc(d.title)}"><span class="asset-row-dot ${dotCls}" title="${esc(dotTitle)}"></span>${esc(d.title || a.stem)}${d.dirty ? '<span class="tag-dirty">未存</span>' : ''}</div>
-        <div class="asset-sub-line" title="${esc(sub)} · ${esc(platText)}"><span class="asset-sub-path">${esc(sub)}</span>${platsHtml || '<span>未选平台</span>'}</div>
+        <div class="asset-sub-line" title="${esc(sub)} · ${esc(platText)}"><span class="asset-sub-path">${esc(sub)}</span>${platsHtml ? '<span class="sub-sep">·</span><span class="asset-sub-plats">' + platsHtml + '</span>' : '<span class="sub-sep">·</span><span>未选平台</span>'}</div>
       </div>
       <div class="asset-row-acts" data-action-stop="1">
         <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">${ico('send', 12)}入队</button>
@@ -1373,31 +1504,45 @@ function openAssetDrawer(vp, forceRebuild = false) {
         </div>`;
     }
     return `<div class="plat-block">
-      <div class="row" style="justify-content:space-between">
+      <div class="row" style="margin-bottom:6px">
         <label class="row" style="color:var(--text);font-weight:600;gap:6px"><input type="checkbox" data-df="platEnabled" data-plat="${p}" ${d.platEnabled[p] ? 'checked' : ''}> 发布到 <span class="plat-tag ${esc(p)}">${esc(p)}</span></label>
-        <span class="small muted">留空项自动沿用批量默认 / YAML</span>
       </div>
       ${ovFields}
     </div>`;
   }).join('');
 
+  const srcList = a.meta_sources || [];
+  const srcChain = srcList.length
+    ? `<div class="src-chain"><span class="small muted">继承（低→高）</span>` + srcList.map(s => {
+        const nm = String(s).split(/[\\/]/).filter(Boolean).pop() || String(s);
+        return `<button type="button" class="src-chip" data-action="copy-path" data-path="${esc(s)}" title="${esc(s)}（点击复制完整路径）">${esc(nm)}</button>`;
+      }).join('<span class="small muted">→</span>') + `</div>`
+    : `<div class="src-chain"><span class="small muted">配置继承：仅全局默认 / 文件名自动配对</span></div>`;
+  const warnHtml = a.warnings && a.warnings.length ? `<div class="small" style="color:var(--amber-text);margin:-4px 0 10px">提示：${esc(a.warnings.join('；'))}</div>` : '';
+
   $('drawerBody').innerHTML = `
-    <div class="small muted" style="margin-bottom:8px">
-      配置继承（低→高）：${a.meta_sources && a.meta_sources.length ? esc(a.meta_sources.join(' → ')) : '仅全局默认 / 文件名自动配对'}
-      ${a.warnings && a.warnings.length ? `<div class="small" style="color:var(--amber-text);margin-top:4px">提示：${esc(a.warnings.join('；'))}</div>` : ''}
-    </div>
-    <video controls preload="metadata" src="${a.video_url}" style="width:100%;max-height:240px;background:#000;border-radius:8px"></video>
-    <div class="small muted" style="margin-top:8px">已配对封面（点击看大图）：</div>
-    ${strip}
-    ${slotBtns}
-    <div class="field" style="margin-top:10px">
-      <label>默认标题 <span id="titleLenHint" class="small muted" style="float:right"></span></label>
-      <input type="text" data-df="title" value="${esc(d.title)}">
-    </div>
-    <div class="field"><label>默认标签（逗号分隔，不带 #）</label><input type="text" data-df="tagsText" value="${esc(d.tagsText)}"></div>
-    <div class="field"><label>默认简介</label><textarea data-df="description" style="min-height:88px">${esc(d.description)}</textarea></div>
-    <div class="small muted" style="margin:10px 0 6px;font-weight:600">目标平台与按平台覆盖</div>
-    ${platHtml}
+    ${srcChain}
+    ${warnHtml}
+    <details class="coll" open>
+      <summary><span>媒体</span><span class="sec-hint" title="${esc(a.video_name)}">${esc(a.video_name)}</span></summary>
+      <div class="coll-bd"><video controls preload="metadata" src="${a.video_url}" style="width:100%;max-height:230px;background:#000;border-radius:8px;display:block"></video></div>
+    </details>
+    <details class="coll" open>
+      <summary><span>封面</span><span class="sec-hint">点击缩略图看大图</span></summary>
+      <div class="coll-bd">${strip}${slotBtns}</div>
+    </details>
+    <details class="coll" open>
+      <summary><span>文案</span><span class="sec-hint">通用默认值</span></summary>
+      <div class="coll-bd">
+        <div class="field"><label>默认标题 <span id="titleLenHint" class="small muted" style="float:right"></span></label><input type="text" data-df="title" value="${esc(d.title)}"></div>
+        <div class="field"><label>默认标签（逗号分隔，不带 #）</label><input type="text" data-df="tagsText" value="${esc(d.tagsText)}"></div>
+        <div class="field" style="margin-bottom:0"><label>默认简介</label><textarea data-df="description" style="min-height:80px">${esc(d.description)}</textarea></div>
+      </div>
+    </details>
+    <details class="coll" open>
+      <summary><span>平台参数</span><span class="sec-hint" title="留空项自动沿用批量默认 / YAML">留空项自动沿用批量默认 / YAML</span></summary>
+      <div class="coll-bd">${platHtml}</div>
+    </details>
   `;
 
   $('drawerFooter').innerHTML = `
@@ -1593,11 +1738,13 @@ function renderTaskPlatFilter() {
 }
 
 function visibleTasks() {
-  let list = appState.tasks || [];
+  let list = (appState.tasks || []).slice();
   if (filterStatus) list = list.filter(t => t.status === filterStatus);
   if (taskPlatFilterVal) list = list.filter(t => t.platform === taskPlatFilterVal);
   const kw = taskSearchText.trim().toLowerCase();
   if (kw) list = list.filter(t => (`${t.id} ${t.title} ${t.account} ${t.video_path}`).toLowerCase().includes(kw));
+  // 运行中稳定置顶（Array.sort 为稳定排序，其余保持原有相对顺序）
+  list.sort((a, b) => (b.status === 'running' ? 1 : 0) - (a.status === 'running' ? 1 : 0));
   return list;
 }
 
@@ -1636,28 +1783,28 @@ function renderTasks() {
         const pct = t.status === 'success' ? 100 : (t.progress || 0);
         const ov = appState.worker?.opts?.dry_run_override;
         const effDry = ov === true ? true : ov === false ? false : t.dry_run;
-        const modeTag = effDry ? '<span class="badge" style="color:var(--amber-text);font-size:var(--fs-11);padding:1px 6px">演练</span>' : '<span class="badge" style="color:var(--green-text);font-size:var(--fs-11);padding:1px 6px">正式</span>';
+        const modeTag = `<span class="task-mode-badge ${effDry ? 'dry' : 'real'}">${effDry ? '演练' : '正式'}</span>`;
         const checked = taskSelected.has(t.id);
         const errLine = t.error ? `<div class="small ellipsis" style="color:var(--red-text);margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
-        return `<div class="task-card ${t.status} ${checked ? 'selected' : ''}" data-task-row="${t.id}" data-action="open-task-drawer" data-id="${t.id}">
-          <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap">
-            <div class="row" style="gap:6px;min-width:0;flex-wrap:nowrap">
-              <input type="checkbox" class="task-check" data-id="${t.id}" data-action-stop="1" ${checked ? 'checked' : ''} style="flex-shrink:0">
-              <b>#${t.id}</b>
-              <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span>
-              <span class="muted small ellipsis" style="max-width:95px" title="${esc(t.account)}">${esc(t.account)}</span>
-              ${modeTag}
-            </div>
-            <span class="st-label-${t.status} small" style="font-weight:600">${STATUS_NAMES[t.status] || t.status}</span>
+        const stepTxt = t.step || (t.status === 'pending' ? '排队等待' : (STATUS_NAMES[t.status] || t.status));
+        const hasActs = t.status === 'pending' || ['failed','canceled','success'].includes(t.status);
+        return `<div class="task-card ${t.status} ${checked ? 'selected' : ''}" data-task-row="${t.id}" data-action="open-task-drawer" data-id="${t.id}" tabindex="0">
+          <div class="tc-top">
+            <input type="checkbox" class="task-check" data-id="${t.id}" data-action-stop="1" ${checked ? 'checked' : ''} style="flex-shrink:0">
+            <b>#${t.id}</b>
+            <span class="tc-title ellipsis" title="${esc(t.title)}">${esc(t.title)}</span>
+            ${modeTag}
+            <span class="st-pill st-${t.status}">${STATUS_NAMES[t.status] || t.status}</span>
           </div>
-          <div class="ellipsis" style="margin:5px 0 2px;font-weight:600" title="${esc(t.title)}">${esc(t.title)}</div>
-          <div class="progress-track"><div class="progress-bar" data-role="bar" style="width:${pct}%"></div></div>
-          <div class="row" style="justify-content:space-between;gap:6px">
-            <div class="small muted ellipsis" data-role="step" style="flex:1" title="${esc(t.step || '')}">${esc(t.step || (t.status === 'pending' ? '排队等待' : '-'))} · ${pct}% · 尝试 ${t.attempts}/${t.max_attempts}</div>
-            <div class="row" style="gap:4px" data-action-stop="1">
+          <div class="tc-sub">
+            <span class="plat-tag ${esc(t.platform)}" style="flex-shrink:0">${esc(t.platform)}</span>
+            <span class="small muted ellipsis" data-role="step" style="flex:1" title="${esc(t.account || '')}">${esc(stepTxt)}</span>
+            <div class="progress-track tc-prog"><div class="progress-bar" data-role="bar" style="width:${pct}%"></div></div>
+            <span class="tc-pct" data-role="pct">${pct}%</span>
+            ${hasActs ? `<div class="task-card-acts" data-action-stop="1">
               ${t.status === 'pending' ? `<button class="sm danger" data-action="cancel-one-task" data-id="${t.id}">取消</button>` : ''}
               ${['failed','canceled','success'].includes(t.status) ? `<button class="sm" data-action="retry-one-task" data-id="${t.id}">重试</button>` : ''}
-            </div>
+            </div>` : ''}
           </div>
           ${errLine}
         </div>`;
@@ -1682,7 +1829,7 @@ function renderLiveOptions() {
   const cur = liveTaskId ? String(liveTaskId) : '';
   sel.innerHTML = running.length
     ? running.map(t => `<option value="${t.id}" ${String(t.id) === cur ? 'selected' : ''}>#${t.id} ${esc(t.platform)}</option>`).join('')
-    : '<option value="">空闲中（显示最近画面）</option>';
+    : '<option value="">空闲中（最近画面）</option>';
   if (running.length && !cur) liveTaskId = running[0].id;
 }
 
@@ -1990,12 +2137,31 @@ function logLineHtml(ev) {
   line.innerHTML = `<span class="log-time">${time}</span>${esc(prefix + ev.data.message)}`;
   return line;
 }
+let logProgrammatic = false;
+function scrollLogToBottom() {
+  const box = $('logBox');
+  if (!box) return;
+  logProgrammatic = true;
+  box.scrollTop = box.scrollHeight;
+  setTimeout(() => { logProgrammatic = false; }, 60);
+}
 function appendLogLineDom(ev) {
   if (!passesLogFilter(ev)) return;
   const box = $('logBox');
   box.appendChild(logLineHtml(ev));
-  while (box.children.length > 800) box.removeChild(box.firstChild);
-  if ($('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
+  let removedH = 0;
+  while (box.children.length > 800) {
+    removedH += box.firstElementChild.getBoundingClientRect().height || 16;
+    box.removeChild(box.firstElementChild);
+  }
+  if ($('logAutoScroll').checked) {
+    scrollLogToBottom();
+  } else if (removedH > 0) {
+    // 暂停自动滚动时裁掉顶部旧行，按删除行高补偿 scrollTop，避免可见内容跳动
+    logProgrammatic = true;
+    box.scrollTop = Math.max(0, box.scrollTop - removedH);
+    setTimeout(() => { logProgrammatic = false; }, 60);
+  }
 }
 function passesLogFilter(ev) {
   const lv = $('logLevelFilter').value;
@@ -2012,9 +2178,16 @@ function passesLogFilter(ev) {
 }
 function rerenderLogs() {
   const box = $('logBox');
+  const prevTop = box.scrollTop;
   box.innerHTML = '';
   logBuffer.filter(passesLogFilter).forEach(ev => box.appendChild(logLineHtml(ev)));
-  if ($('logAutoScroll').checked) box.scrollTop = box.scrollHeight;
+  if ($('logAutoScroll').checked) {
+    scrollLogToBottom();
+  } else {
+    logProgrammatic = true;
+    box.scrollTop = Math.min(prevTop, Math.max(0, box.scrollHeight - box.clientHeight));
+    setTimeout(() => { logProgrammatic = false; }, 60);
+  }
 }
 
 // ---------- 状态加载与 SSE ----------
@@ -2069,7 +2242,9 @@ function connectSSE() {
         const bar = card.querySelector('[data-role="bar"]');
         if (bar && d.progress !== null && d.progress !== undefined) bar.style.width = d.progress + '%';
         const stepEl = card.querySelector('[data-role="step"]');
-        if (stepEl) stepEl.textContent = `${d.step || ''} · ${d.progress ?? ''}%`;
+        if (stepEl) { stepEl.textContent = d.step || ''; stepEl.title = d.step || ''; }
+        const pctEl = card.querySelector('[data-role="pct"]');
+        if (pctEl && d.progress !== null && d.progress !== undefined) pctEl.textContent = Math.round(d.progress) + '%';
       }
       if (d.screenshot && ($('liveAuto').checked || liveTaskId === d.id)) {
         liveTaskId = d.id;
@@ -2168,6 +2343,14 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'safety-on': await setSafetyProtected(true); break;
     case 'safety-off': await setSafetyProtected(false); break;
+    case 'safety-toggle': await setSafetyProtected(!isSafetyProtected()); break;
+    case 'close-pop': {
+      const openP = document.querySelector('.popover.show');
+      const pid = openP ? openP.id : '';
+      closeAllPops();
+      if (pid) restoreFocus(document.querySelector('[data-pop="' + pid + '"]'));
+      break;
+    }
     case 'start-daemon': await startWorker('daemon'); break;
     case 'start-once': closeAllPops(); await startWorker('once'); break;
     case 'toggle-pop': togglePop(actionEl.dataset.pop); break;
@@ -2198,6 +2381,16 @@ document.addEventListener('click', async e => {
     case 'pick-folder': await pickFolder(); break;
     case 'save-inbox-dir': await saveInboxDir($('scanDir').value); break;
     case 'scan-assets': await scanAssets('manual'); toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'); break;
+    case 'scan-input-close': closeAllPops(); await scanAssets('manual'); toast('已临时扫描该路径（未写入 config.yaml，上传仍保存到已配置的素材目录）', 'success'); break;
+    case 'copy-path': {
+      const txt = actionEl.dataset.path || '';
+      if (!txt) break;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(txt); toast('已复制路径：' + txt, 'success'); break; } catch (err) {}
+      }
+      toast('路径：' + txt);
+      break;
+    }
     case 'select-all-assets': filteredAssets().forEach(a => selected.add(a.video_path)); renderAssets(); renderEnqueueBtnText(); break;
     case 'select-none-assets': selected.clear(); renderAssets(); renderEnqueueBtnText(); break;
 
@@ -2327,6 +2520,12 @@ document.addEventListener('change', e => {
     $('bulkPlatforms').dataset.sig = JSON.stringify([...bulkPlatforms]) + '|' + pluginNames().join(',');
     return;
   }
+  if (t.id === 'assetFloatCheck') {
+    const fl = filteredAssets();
+    if (t.checked) fl.forEach(a => selected.add(a.video_path)); else selected.clear();
+    renderAssets(); renderEnqueueBtnText();
+    return;
+  }
   if (t.classList.contains('asset-check')) {
     const a = assets[parseInt(t.dataset.idx, 10)];
     if (a) { if (t.checked) selected.add(a.video_path); else selected.delete(a.video_path); }
@@ -2351,6 +2550,7 @@ document.addEventListener('change', e => {
   if (t.id === 'liveQuality') { onLiveQuality(t.value); return; }
   if (t.id === 'liveTaskSelect') { onLiveSelect(t.value); return; }
   if (t.id === 'logLevelFilter') { rerenderLogs(); return; }
+  if (t.id === 'logAutoScroll') { if (t.checked) scrollLogToBottom(); return; }
 
   // 素材抽屉字段同步到草稿（input/change 双支持）
   const df = t.dataset && t.dataset.df;
@@ -2382,7 +2582,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'scanDir') { updateInboxDirStatus(); return; }
-  if (t.id === 'assetFilter') { assetFilterText = t.value; renderAssets(); return; }
+  if (t.id === 'assetFilter') { assetFilterText = t.value; renderAssets(); syncAssetFloatCheck(); return; }
   if (t.id === 'taskSearch') { taskSearchText = t.value; lastTaskSig = ''; renderTasks(); return; }
   if (t.id === 'taskPlatFilter') { taskPlatFilterVal = t.value; lastTaskSig = ''; renderTasks(); return; }
   if (t.id === 'logKeyword') { rerenderLogs(); return; }
@@ -2407,13 +2607,23 @@ const assetPanelEl = $('assetPanel');
 ['dragleave', 'drop'].forEach(evName => assetPanelEl.addEventListener(evName, e => { e.preventDefault(); assetPanelEl.style.borderColor = ''; }));
 assetPanelEl.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files); });
 
+// 日志框智能跟随：用户往上翻看历史时自动暂停「自动滚动」，滚回底部时自动恢复
+$('logBox').addEventListener('scroll', () => {
+  if (logProgrammatic) return;
+  const box = $('logBox');
+  const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 28;
+  const auto = $('logAutoScroll');
+  if (auto && auto.checked !== nearBottom) auto.checked = nearBottom;
+});
+
 $('liveImg').addEventListener('error', onLiveMainImgError);
 $('liveScreenWrap').addEventListener('click', previewLive);
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'scanDir') {
     e.preventDefault();
-    scanAssets('manual').then(() => toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'));
+    closeAllPops();
+    scanAssets('manual').then(() => toast('已临时扫描该路径（未写入 config.yaml，上传仍保存到已配置的素材目录）', 'success'));
     return;
   }
   if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('asset-row')) {
