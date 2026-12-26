@@ -70,9 +70,10 @@
   --fs-13: 13px;
   --fs-15: 15px;
 
-  /* 层级（低 → 高）：顶栏 40 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115
-     < 素材选择器弹窗 130 < 预览弹窗 140 < 二次确认 160 < toast 200 */
+  /* 层级（低 → 高）：顶栏 40 < 局部浮层 popover 45 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115
+     < 素材选择器弹窗 130 < 预览弹窗 140 < 二次确认 160 < toast 200（顶部进度条同 toast 层） */
   --z-sticky: 40;
+  --z-popover: 45;
   --z-live-max: 90;
   --z-drawer-mask: 110;
   --z-drawer: 115;
@@ -95,7 +96,7 @@
 .ico { display: inline-block; flex: none; vertical-align: -0.14em; }
 
 /* 键盘操作时的焦点可见性 */
-:where(button, [role="button"], .chip, .btn, a):focus-visible {
+:where(button, [role="button"], .chip, .btn, a, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

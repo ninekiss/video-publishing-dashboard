@@ -45,11 +45,34 @@
   .safety-switch button { border: none; border-radius: 0; padding: 6px 12px; font-weight: 600; background: var(--panel2); color: var(--muted); }
   .safety-switch button.active-safe { background: rgba(34,197,94,.2); color: var(--green-text); box-shadow: inset 0 0 0 1px rgba(34,197,94,.5); }
   .safety-switch button.active-live { background: rgba(239,68,68,.25); color: var(--red-text-soft); box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
-  .hot-hint { font-size: var(--fs-11); color: var(--green-text); min-width: 0; }
+  /* 运行设置 popover（层级令牌 --z-popover=45：高于顶栏 40，低于抽屉遮罩 110） */
+  .popover-anchor { position: relative; }
+  .popover { position: absolute; top: calc(100% + 6px); right: 0; width: 300px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(0,0,0,.5); padding: 11px 12px; z-index: var(--z-popover); display: none; text-align: left; font-weight: normal; }
+  .popover.show { display: block; }
+  .pop-title { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: var(--fs-12); margin-bottom: 8px; color: var(--text); }
+  .pop-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--fs-12); color: var(--muted); }
+  .pop-divider { height: 1px; background: var(--border); margin: 8px 0; }
+  .pop-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-11); color: var(--muted); }
+
+  /* 顶部细进度条（按已完成文件数推进，不伪造文件内字节进度） */
+  .top-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0%; background: var(--accent); z-index: var(--z-toast); opacity: 0; transition: width .18s var(--ease), opacity .2s; pointer-events: none; }
+  .top-progress.show { opacity: 1; }
+
+  /* 队列空状态引导 */
+  .empty-guide { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 16px; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius-md); background: var(--bg); gap: 6px; }
+  .empty-guide .empty-ic { color: var(--accent); margin-bottom: 4px; display: flex; }
+  .empty-guide h3 { margin: 0; font-size: var(--fs-13); color: var(--text); font-weight: 600; }
+  .empty-guide p { margin: 0 0 8px; font-size: var(--fs-12); line-height: 1.6; max-width: 340px; }
 
   /* 账号条 */
-  .accounts-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
-  .acc-card { display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  /* 账号状态收进顶栏 popover：异常时按钮本身告警，弹层内保留扫码与检测 */
+  #btnAccounts.acc-warn { border-color: rgba(239,68,68,.65); color: var(--red-text-soft); }
+  #btnAccounts.acc-busy { border-color: rgba(245,158,11,.5); }
+  .acc-pop { width: 344px; }
+  .acc-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .acc-pop-row:last-of-type { border-bottom: none; }
+  .acc-pop-main { min-width: 0; flex: 1; }
+  .acc-pop-status { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: var(--fs-11); color: var(--muted); }
   .plat-tag { font-size: var(--fs-11); padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: var(--accent-text); white-space: nowrap; }
   .plat-tag.douyin { background: rgba(244,63,94,.16); color: #fda4af; }
   .plat-tag.bilibili { background: rgba(56,189,248,.18); color: var(--accent-text); }
@@ -82,7 +105,17 @@
   .asset-row-main { flex: 1; min-width: 0; }
   .asset-row-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .asset-row-sub { font-size: var(--fs-11); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
-  .asset-row-acts { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+  .asset-row-acts { display: flex; align-items: center; flex-shrink: 0; }
+  .asset-thumb-wrap { position: relative; flex-shrink: 0; width: 68px; height: 44px; line-height: 0; }
+  .asset-thumb-wrap .asset-thumb-sm { display: block; }
+  .thumb-preview { position: absolute; inset: 0; border: none; border-radius: 5px; background: rgba(6,9,14,.72); color: var(--on-accent); display: flex; align-items: center; justify-content: center; opacity: 0; cursor: pointer; padding: 0; transition: opacity var(--dur) var(--ease); }
+  .asset-row:hover .thumb-preview, .thumb-preview:focus-visible { opacity: 1; }
+  .asset-row-dot { display: inline-block; vertical-align: middle; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; background: var(--green); flex-shrink: 0; }
+  .asset-row-dot.warn { background: var(--amber); }
+  .asset-row-dot.dirty { background: var(--accent); }
+  .asset-row-title .tag-dirty { margin-left: 6px; vertical-align: middle; }
+  .asset-sub-line { display: flex; align-items: center; gap: 5px; margin-top: 4px; min-width: 0; font-size: var(--fs-11); color: var(--muted); }
+  .asset-sub-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
   .tag-warn { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(245,158,11,.18); color: var(--amber-text); }
   .tag-dirty { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(56,189,248,.18); color: var(--accent-text); }
   .tag-ok { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(34,197,94,.16); color: var(--green-text); }
@@ -202,30 +235,37 @@
 
 <div class="topbar">
   <h1>视频发布工作台</h1>
-  <span class="badge" id="workerBadge"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
+  <span class="badge" id="workerBadge" title="Worker 运行状态"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
+  <button class="primary" id="btnWorkerToggle" data-action="start-daemon" title="启动 Worker：持续守护队列，有新任务自动执行">启动 Worker</button>
   <div class="sep"></div>
   <div class="safety-switch" title="安全总开关：演练保护开启时，入队和执行都强制只填不发。解除保护后新入队的任务才会真发，已入队的演练任务仍保持演练。">
     <button id="btnSafetyOn" class="active-safe" data-action="safety-on" data-icon="lock">演练保护中</button>
     <button id="btnSafetyOff" data-action="safety-off" data-icon="lock-open">允许正式发表</button>
   </div>
-  <span class="small" id="safetyNote" style="color:var(--green-text)">入队与执行均强制演练</span>
-  <div class="sep"></div>
-  <button class="primary" id="btnStartDaemon" data-action="start-daemon" data-icon="play">启动守护队列</button>
-  <button id="btnStartOnce" data-action="start-once" data-icon="step-forward">跑一轮</button>
-  <button class="danger" id="btnStopWorker" data-action="stop-worker" data-icon="square" disabled>停止 Worker</button>
-  <label class="row" style="gap:4px">窗口
-    <select id="workerBrowserMode" style="width:auto">
-      <option value="dev">最大化显示</option>
-      <option value="online">自动最小化</option>
-    </select>
-  </label>
-  <label class="row" style="gap:4px">并发 <input type="number" id="workerCount" value="1" min="1" max="8" style="width:54px"></label>
-  <span class="hot-hint" id="workerHotHint"></span>
+  <div class="popover-anchor">
+    <button id="btnAccounts" data-action="toggle-pop" data-pop="accPop" data-icon="user" aria-haspopup="true" aria-expanded="false" title="账号登录状态（点击展开扫码登录与检测）"><span id="accSummaryText">账号</span><span class="dot" id="accSummaryDot" style="width:6px;height:6px;margin-left:2px" title="账号登录状态汇总"></span></button>
+    <div class="popover acc-pop" id="accPop" role="dialog" aria-label="账号登录状态">
+      <div class="pop-title"><span>账号登录状态</span><button class="sm" data-action="check-accounts" data-icon="refresh-cw">检测全部</button></div>
+      <div id="accPopBody"><div class="muted small">正在加载账号…</div></div>
+    </div>
+  </div>
+  <div class="popover-anchor">
+    <button id="btnRunSettings" data-action="toggle-pop" data-pop="runSettingsPop" data-icon="sliders-horizontal" aria-haspopup="true" aria-expanded="false" title="窗口模式、并发数、跑一轮与实时通道状态"><span>运行设置</span><span class="dot" id="sseStateDot" style="width:6px;height:6px;margin-left:2px;background:var(--muted)" title="实时通道（SSE）连接状态"></span></button>
+    <div class="popover" id="runSettingsPop" role="dialog" aria-label="运行设置">
+      <div class="pop-title"><span>运行设置</span><span class="small muted" style="font-weight:normal">Worker 参数</span></div>
+      <div class="pop-field"><label for="workerBrowserMode">窗口模式</label><select id="workerBrowserMode" style="width:132px"><option value="dev">最大化显示</option><option value="online">自动最小化</option></select></div>
+      <div class="pop-field"><label for="workerCount">并发数</label><input type="number" id="workerCount" value="1" min="1" max="8" style="width:72px"></div>
+      <div class="pop-field" style="margin-bottom:4px"><span>队列单次执行</span><button class="sm" data-action="start-once" data-icon="step-forward">跑一轮</button></div>
+      <div class="pop-divider"></div>
+      <div class="pop-status"><span>实时通道（SSE）</span><span id="sseStatus">连接中...</span></div>
+      <div class="pop-divider"></div>
+      <div class="small" id="safetyNote" style="color:var(--green-text);line-height:1.5">入队与执行均强制演练</div>
+    </div>
+  </div>
   <div style="flex:1"></div>
-  <span class="small muted" id="sseStatus">SSE 连接中...</span>
 </div>
+<div class="top-progress" id="topProgress"></div>
 
-<div class="accounts-bar" id="accountsBar"></div>
 
 <div class="layout" id="mainLayout">
   <!-- 左栏：素材列表 + 统一批量栏 -->
@@ -522,7 +562,15 @@ async function api(url, method = 'GET', body = null) {
 
 // ---------- 自定义二次确认弹窗 ----------
 let confirmResolver = null;
+let confirmReturnFocus = null;
+function restoreFocus(el) {
+  if (el && el.isConnected && typeof el.focus === 'function') {
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  }
+}
 function showConfirm({ title, desc = '', items = [], danger = false, requireAck = false, ackText = '', confirmText = '确认执行' }) {
+  if (!$('confirmMask').classList.contains('show')) confirmReturnFocus = document.activeElement;
+  closeAllPops();
   if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
   $('confirmTitle').textContent = title;
   $('confirmBox').classList.toggle('danger', !!danger);
@@ -541,10 +589,14 @@ function showConfirm({ title, desc = '', items = [], danger = false, requireAck 
   const ack = $('confirmAckBox');
   $('confirmOkBtn').disabled = !!requireAck;
   if (ack) ack.onchange = () => { $('confirmOkBtn').disabled = !ack.checked; };
+  restoreFocus($('confirmCancelBtn'));
   return new Promise(resolve => { confirmResolver = resolve; });
 }
 function settleConfirm(val) {
+  const wasOpen = $('confirmMask').classList.contains('show');
   $('confirmMask').classList.remove('show');
+  const target = confirmReturnFocus; confirmReturnFocus = null;
+  if (wasOpen) restoreFocus(target);
   if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(val); }
 }
 
@@ -556,7 +608,13 @@ function renderWorker() {
   const running = !!w.running;
   $('workerDot').className = 'dot ' + (running ? 'green' : '');
   $('workerText').textContent = running ? 'Worker 运行中' : 'Worker 已停止';
-  $('btnStopWorker').disabled = !running;
+  const toggleBtn = $('btnWorkerToggle');
+  if (toggleBtn) {
+    toggleBtn.dataset.action = running ? 'stop-worker' : 'start-daemon';
+    toggleBtn.className = running ? 'danger' : 'primary';
+    toggleBtn.innerHTML = running ? ico('square', 12) + '停止 Worker' : ico('play', 12) + '启动 Worker';
+    toggleBtn.title = running ? '停止 Worker（停止前二次确认）' : '启动 Worker：持续守护队列，有新任务自动执行';
+  }
   const d = w.opts?.dry_run_override;
   const safe = d === true;
   $('btnSafetyOn').className = safe ? 'active-safe' : '';
@@ -587,11 +645,22 @@ function renderEnqueueBtnText() {
     : '演练保护已解除：新入队的任务将按正式发表执行（入队前仍需二次确认明细）。';
 }
 
-let hotHintTimer = null;
-function flashHotHint(text) {
-  $('workerHotHint').textContent = text;
-  clearTimeout(hotHintTimer);
-  hotHintTimer = setTimeout(() => { $('workerHotHint').textContent = ''; }, 3500);
+function closeAllPops(exceptId) {
+  document.querySelectorAll('.popover.show').forEach(p => {
+    if (exceptId && p.id === exceptId) return;
+    p.classList.remove('show');
+    const btn = document.querySelector('[data-pop="' + p.id + '"]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+}
+function togglePop(popId) {
+  const pop = document.getElementById(popId);
+  if (!pop) return;
+  const on = !pop.classList.contains('show');
+  closeAllPops(on ? popId : null);
+  pop.classList.toggle('show', on);
+  const btn = document.querySelector('[data-pop="' + popId + '"]');
+  if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
 }
 
 async function setSafetyProtected(on) {
@@ -664,11 +733,9 @@ async function pushWorkerConfig(opts, hintLabel) {
       appState.worker.opts = Object.assign({}, appState.worker.opts || {}, r.opts);
       renderWorker();
     }
-    const msg = r.applied_live ? '✓ 已热更新，无需重启 Worker' : '✓ 已保存，下次启动 Worker 生效';
-    flashHotHint(hintLabel ? `✓ ${hintLabel}已热生效` : msg);
-    toast((Object.values(r.notes || {}).join('\n')) || msg, 'success');
+    const msg = r.applied_live ? '已热更新，无需重启 Worker' : '已保存，下次启动 Worker 生效';
+    toast((Object.values(r.notes || {}).join('\n')) || (hintLabel ? `${hintLabel}：${msg}` : msg), 'success');
   } catch (e) {
-    flashHotHint('✗ 修改失败');
     toast('Worker 参数修改失败: ' + e.message, 'error');
     loadState(true);
   }
@@ -686,23 +753,36 @@ async function stopWorker() {
 
 // ---------- 账号 ----------
 function renderAccounts(force = false) {
-  const sig = JSON.stringify(appState.accounts);
+  const accs = appState.accounts || [];
+  const sig = JSON.stringify(accs);
   if (!force && sig === lastAccSig) return;
   lastAccSig = sig;
-  let html = '<span class="muted small">账号：</span>';
-  for (const a of appState.accounts) {
+  let html = '';
+  for (const a of accs) {
     const busy = a.logging_in || (a.checking && a.logged_in === null);
     const dotCls = busy ? 'amber' : (a.logged_in === true ? 'green' : a.logged_in === false ? 'red' : (a.checking ? 'amber' : ''));
-    let statusTxt = a.logging_in ? '扫码窗口已打开...' : (a.logged_in === true ? '已登录' : a.logged_in === false ? '未登录/失效' : (a.checking ? '检测中...' : '未检测'));
-    html += `<div class="acc-card" title="账号名：${esc(a.name)}，平台：${esc(a.platform)}">
-      <span class="plat-tag ${esc(a.platform)}">${esc(a.platform)}</span>
-      <b>${esc(a.name)}</b>
-      <span class="small muted"><span class="dot ${dotCls}"></span> ${statusTxt}</span>
+    const statusTxt = a.logging_in ? '扫码窗口已打开...' : (a.logged_in === true ? '已登录' : a.logged_in === false ? '未登录/失效' : (a.checking ? '检测中...' : '未检测'));
+    html += `<div class="acc-pop-row" title="账号名：${esc(a.name)}，平台：${esc(a.platform)}">
+      <div class="acc-pop-main">
+        <div><span class="plat-tag ${esc(a.platform)}">${esc(a.platform)}</span> <b>${esc(a.name)}</b></div>
+        <div class="acc-pop-status"><span class="dot ${dotCls}"></span>${statusTxt}</div>
+      </div>
       <button class="sm" data-action="login-account" data-name="${esc(a.name)}" ${a.logging_in ? 'disabled' : ''}>扫码登录</button>
     </div>`;
   }
-  html += `<button class="sm" data-action="check-accounts">${ico('refresh-cw', 11)}检测全部登录态</button>`;
-  $('accountsBar').innerHTML = html;
+  if (!accs.length) html = '<div class="muted small">config.yaml 未配置账号。</div>';
+  $('accPopBody').innerHTML = html;
+
+  // 顶栏汇总按钮：全部已登录绿点，任一失效红点+红框告警，检测/扫码中黄点
+  const loggedCount = accs.filter(a => a.logged_in === true).length;
+  const hasBad = accs.some(a => a.logged_in === false && !a.logging_in && !a.checking);
+  const hasBusy = accs.some(a => a.logging_in || a.checking);
+  const sumBtn = $('btnAccounts');
+  sumBtn.classList.toggle('acc-warn', hasBad);
+  sumBtn.classList.toggle('acc-busy', !hasBad && hasBusy);
+  $('accSummaryDot').className = 'dot ' + (hasBad ? 'red' : hasBusy ? 'amber' : (accs.length && loggedCount === accs.length ? 'green' : ''));
+  $('accSummaryText').textContent = accs.length ? `账号 ${loggedCount}/${accs.length}` : '账号';
+  sumBtn.title = hasBad ? '有账号未登录或登录态失效，点击处理' : (accs.length ? '账号登录状态正常' : '账号登录状态');
 }
 
 async function loginAccount(name) {
@@ -804,7 +884,25 @@ function draftToPayload(a, d) {
   };
 }
 
+let scanInProgress = false;
+function setTopProgress(pct) {
+  const bar = $('topProgress');
+  if (!bar) return;
+  if (pct === null || pct === undefined) {
+    bar.classList.remove('show');
+    setTimeout(() => { if (!bar.classList.contains('show')) bar.style.width = '0%'; }, 220);
+    return;
+  }
+  bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  bar.classList.add('show');
+}
+
 async function scanAssets(mode = 'initial') {
+  if (scanInProgress) return;
+  scanInProgress = true;
+  const btn = $('btnScanAssets');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = ico('refresh-cw', 12) + '扫描中…'; }
   const dir = $('scanDir').value.trim();
   const rec = $('scanRecursive').checked;
   try {
@@ -825,6 +923,10 @@ async function scanAssets(mode = 'initial') {
     renderAssets();
     renderEnqueueBtnText();
   } catch (e) { toast('扫描失败: ' + e.message, 'error'); }
+  finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+    scanInProgress = false;
+  }
 }
 
 // ---------- 素材目录（inbox_dir）：选择文件夹 / 写入配置 ----------
@@ -915,54 +1017,79 @@ function renderAssets() {
     const thumb = a.cover_url
       ? `<img class="asset-thumb-sm" src="${a.cover_url}" loading="lazy" alt="">`
       : `<div class="asset-thumb-none">无封面</div>`;
-    const platsHtml = pluginNames().map(p => d.platEnabled[p] ? `<span class="plat-tag ${esc(p)}">${esc(p)}</span>` : '').join(' ');
-    const badges = [];
-    if (!a.cover_path) badges.push('<span class="tag-warn">缺封面</span>');
-    if (d.dirty) badges.push('<span class="tag-dirty">草稿未存</span>');
-    if (a.warnings && a.warnings.length && (a.cover_path || d.title)) badges.push(`<span class="tag-warn" title="${esc(a.warnings.join('；'))}">提示${a.warnings.length}</span>`);
-    const sub = (a.rel_dir && a.rel_dir !== '.' ? a.rel_dir + '/' : '') + a.video_name;
-    return `<div class="asset-row ${isOpen ? 'active' : ''}" data-action="open-asset-drawer" data-vp="${esc(a.video_path)}">
+    const platsHtml = pluginNames().filter(p => d.platEnabled[p]).map(p => `<span class="plat-tag ${esc(p)}">${esc(p)}</span>`).join('');
+    const platText = pluginNames().filter(p => d.platEnabled[p]).join(' / ') || '未选平台';
+    const hasWarn = !!(a.warnings && a.warnings.length);
+    const dotCls = (!a.cover_path || hasWarn) ? 'warn' : (d.dirty ? 'dirty' : '');
+    const dotTitle = !a.cover_path ? '缺封面' : (hasWarn ? a.warnings.join('；') : (d.dirty ? '草稿未保存' : '素材正常'));
+    const sub = (a.rel_dir && a.rel_dir !== '.' ? a.rel_dir : '根目录');
+    return `<div class="asset-row ${isOpen ? 'active' : ''}" data-action="open-asset-drawer" data-vp="${esc(a.video_path)}" tabindex="0">
       <input type="checkbox" class="asset-check" data-idx="${i}" ${on ? 'checked' : ''} data-action-stop="1" title="勾选用于批量操作">
-      ${thumb}
+      <div class="asset-thumb-wrap" data-action-stop="1">
+        ${thumb}
+        <button type="button" class="thumb-preview" data-action="preview-video" data-idx="${i}" title="预览原视频" aria-label="预览视频">${ico('eye', 16)}</button>
+      </div>
       <div class="asset-row-main">
-        <div class="asset-row-title" title="${esc(d.title)}">${esc(d.title || a.stem)}</div>
-        <div class="asset-row-sub" title="${esc(sub)}">${esc(sub)}</div>
-        <div class="row" style="gap:4px;margin-top:4px">${platsHtml} ${badges.join(' ')}</div>
+        <div class="asset-row-title" title="${esc(d.title)}"><span class="asset-row-dot ${dotCls}" title="${esc(dotTitle)}"></span>${esc(d.title || a.stem)}${d.dirty ? '<span class="tag-dirty">未存</span>' : ''}</div>
+        <div class="asset-sub-line" title="${esc(sub)} · ${esc(platText)}"><span class="asset-sub-path">${esc(sub)}</span>${platsHtml || '<span>未选平台</span>'}</div>
       </div>
       <div class="asset-row-acts" data-action-stop="1">
-        <button class="sm" data-action="preview-video" data-idx="${i}">${ico('eye', 12)}预览</button>
         <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">${ico('send', 12)}入队</button>
       </div>
     </div>`;
   }).join('');
 }
 
+let uploadInProgress = false;
 async function uploadFiles(files) {
   const list = Array.from(files || []);
-  if (!list.length) return;
+  if (!list.length || uploadInProgress) return;
+  uploadInProgress = true;
+  const btn = $('btnUpload');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = ico('upload', 12) + '上传中…'; }
+  setTopProgress(0);
   let okCount = 0, lastDir = '';
-  for (const f of list) {
-    toast(`正在上传 ${f.name} ...`);
-    const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(`上传 ${f.name} 失败: ${j.detail || r.statusText}`, 'error'); }
-    else {
-      okCount++;
-      try { const j = await r.json(); if (j && j.saved) lastDir = j.saved.replace(/[\\/][^\\/]+$/, ''); } catch (e) {}
+  const failMsgs = [];
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      try {
+        const r = await fetch('/api/upload?filename=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); failMsgs.push(`${f.name}：${j.detail || r.statusText}`); }
+        else {
+          okCount++;
+          try { const j = await r.json(); if (j && j.saved) lastDir = j.saved.replace(/[\\/][^\\/]+$/, ''); } catch (e) {}
+        }
+      } catch (e) {
+        failMsgs.push(`${f.name}：${e.message || '网络错误'}`);
+      }
+      setTopProgress(((i + 1) / list.length) * 100);
     }
-  }
-  $('uploadInput').value = '';
-  if (okCount) {
-    // 上传后重新扫描并选中新出现的素材（保留已有勾选与未存草稿）
-    const prev = new Set(assets.map(a => a.video_path));
-    await scanAssets('refresh');
-    for (const a of assets) if (!prev.has(a.video_path)) { selected.add(a.video_path); drafts.set(a.video_path, makeDraftFromAsset(a)); }
-    renderAssets(); renderEnqueueBtnText();
+    $('uploadInput').value = '';
+    if (okCount) {
+      // 上传后重新扫描并选中新出现的素材（保留已有勾选与未存草稿）
+      const prev = new Set(assets.map(a => a.video_path));
+      await scanAssets('refresh');
+      for (const a of assets) if (!prev.has(a.video_path)) { selected.add(a.video_path); drafts.set(a.video_path, makeDraftFromAsset(a)); }
+      renderAssets(); renderEnqueueBtnText();
+    }
     const curScan = ($('scanDir').value || '').trim();
-    if (lastDir && curScan && curScan !== lastDir) {
-      toast(`已上传 ${okCount} 个文件到 ${lastDir}，但当前扫描目录是 ${curScan}，切换到素材目录后才能看到`, 'error');
-    } else {
-      toast(`已上传 ${okCount} 个文件到 ${lastDir || appState.inbox_dir || '素材目录'}（已自动加入勾选）`, 'success');
+    if (failMsgs.length) {
+      const head = okCount ? `上传完成：成功 ${okCount} 个，失败 ${failMsgs.length} 个` : `上传失败（共 ${failMsgs.length} 个未成功）`;
+      const detail = failMsgs.slice(0, 4).join('\n') + (failMsgs.length > 4 ? `\n…另有 ${failMsgs.length - 4} 个失败` : '');
+      toast(`${head}\n${detail}`, 'error');
+    } else if (okCount) {
+      if (lastDir && curScan && curScan !== lastDir) {
+        toast(`已上传 ${okCount} 个文件到 ${lastDir}，但当前扫描目录是 ${curScan}，切换到素材目录后才能看到`, 'error');
+      } else {
+        toast(`已上传 ${okCount} 个文件到 ${lastDir || appState.inbox_dir || '素材目录'}（已自动加入勾选）`, 'success');
+      }
     }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+    uploadInProgress = false;
+    setTopProgress(null);
   }
 }
 
@@ -1109,8 +1236,8 @@ async function enqueueFlow(targetAssets, successCloseDrawer = false) {
   const itemsHtml = pre.items.map(r => {
     const color = r.status === 'ok' ? (r.effective_dry_run ? 'var(--green-text)' : 'var(--red-text-soft)') : (r.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text)');
     const stTxt = r.status === 'ok' ? (r.effective_dry_run ? '演练入队' : '真实发表') : (r.status === 'skip' ? '跳过' : '校验拒绝');
-    const wTxt = r.warnings.length ? `<div style="color:var(--amber-text);font-size:11px;margin-top:2px">${esc(r.warnings.join('；'))}</div>` : '';
-    const rTxt = r.reason ? `<div style="color:${r.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text-soft)'};font-size:11px;margin-top:2px">${esc(r.reason)}</div>` : '';
+    const wTxt = r.warnings.length ? `<div style="color:var(--amber-text);font-size:var(--fs-11);margin-top:2px">${esc(r.warnings.join('；'))}</div>` : '';
+    const rTxt = r.reason ? `<div style="color:${r.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text-soft)'};font-size:var(--fs-11);margin-top:2px">${esc(r.reason)}</div>` : '';
     return `<span style="color:${color};font-weight:600">[${stTxt}]</span> <span class="plat-tag ${esc(r.platform)}">${esc(r.platform)}</span> ${esc(r.account)} · ${esc(r.title)}${wTxt}${rTxt}`;
   });
 
@@ -1489,13 +1616,27 @@ function renderTasks() {
     const list = visibleTasks();
     const box = $('taskList');
     if (!list.length) {
-      box.innerHTML = '<div class="muted small">当前筛选条件下没有任务。</div>';
+      if (!(appState.tasks || []).length) {
+        const modeTxt = isSafetyProtected() ? '当前处于演练保护，只会填表不会真发。' : '当前已解除演练保护，入队前会二次确认明细。';
+        box.innerHTML = `<div class="empty-guide">
+          <div class="empty-ic">${ico('list-checks', 28)}</div>
+          <h3>队列里还没有任务</h3>
+          <p>在左栏勾选素材后点「批量加入队列」，或点素材行右侧的「入队」。${modeTxt}</p>
+          <button class="sm primary" data-action="focus-assets">${ico('plus', 12)}去左栏选素材</button>
+        </div>`;
+      } else {
+        box.innerHTML = `<div class="empty-guide" style="padding:24px 14px">
+          <h3>没有符合筛选条件的任务</h3>
+          <p>试试清空搜索关键词，或切换状态 / 平台筛选。</p>
+          <button class="sm" data-action="clear-task-filters">清除筛选</button>
+        </div>`;
+      }
     } else {
       box.innerHTML = list.map(t => {
         const pct = t.status === 'success' ? 100 : (t.progress || 0);
         const ov = appState.worker?.opts?.dry_run_override;
         const effDry = ov === true ? true : ov === false ? false : t.dry_run;
-        const modeTag = effDry ? '<span class="badge" style="color:var(--amber-text);font-size:10px;padding:1px 6px">演练</span>' : '<span class="badge" style="color:var(--green-text);font-size:10px;padding:1px 6px">正式</span>';
+        const modeTag = effDry ? '<span class="badge" style="color:var(--amber-text);font-size:var(--fs-11);padding:1px 6px">演练</span>' : '<span class="badge" style="color:var(--green-text);font-size:var(--fs-11);padding:1px 6px">正式</span>';
         const checked = taskSelected.has(t.id);
         const errLine = t.error ? `<div class="small ellipsis" style="color:var(--red-text);margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
         return `<div class="task-card ${t.status} ${checked ? 'selected' : ''}" data-task-row="${t.id}" data-action="open-task-drawer" data-id="${t.id}">
@@ -1607,12 +1748,25 @@ async function deleteTasks(ids) {
 }
 
 // ---------- 预览弹窗 & 实时画面 ----------
-function openModal() { $('modalMask').classList.add('show'); }
+let modalReturnFocus = null;
+function openModal() {
+  const m = $('modalMask');
+  if (!m.classList.contains('show')) modalReturnFocus = document.activeElement;
+  closeAllPops();
+  m.classList.add('show');
+  restoreFocus($('btnModalMax'));
+}
 function closeModal() {
+  const m = $('modalMask');
+  const wasOpen = m.classList.contains('show');
   liveModalOpen = false; modalStreamTaskId = null;
   $('modalBody').innerHTML = '';
-  $('modalMask').classList.remove('show', 'maximized');
+  m.classList.remove('show', 'maximized');
   $('btnModalMax').innerHTML = ico('maximize-2', 12) + '放大';
+  if (wasOpen) {
+    const target = modalReturnFocus; modalReturnFocus = null;
+    if (target && !m.contains(target)) restoreFocus(target);
+  }
 }
 function toggleModalMax() {
   const on = !$('modalMask').classList.contains('maximized');
@@ -1896,8 +2050,8 @@ function scheduleLoadState() { clearTimeout(stateTimer); stateTimer = setTimeout
 
 function connectSSE() {
   const es = new EventSource('/api/events');
-  es.onopen = () => { $('sseStatus').textContent = '● 实时通道已连接'; $('sseStatus').style.color = 'var(--green-text)'; };
-  es.onerror = () => { $('sseStatus').textContent = '○ 实时通道重连中...'; $('sseStatus').style.color = '#f59e0b'; };
+  es.onopen = () => { $('sseStatus').textContent = '已连接'; $('sseStatus').style.color = 'var(--green-text)'; $('sseStateDot').style.background = 'var(--green)'; };
+  es.onerror = () => { $('sseStatus').textContent = '重连中...'; $('sseStatus').style.color = 'var(--amber-text)'; $('sseStateDot').style.background = 'var(--amber)'; };
   es.onmessage = msg => {
     let ev;
     try { ev = JSON.parse(msg.data); } catch (e) { return; }
@@ -1998,6 +2152,8 @@ document.addEventListener('click', async e => {
   if (e.target === $('confirmMask')) { settleConfirm(false); return; }
   if (e.target === $('pickerMask')) { closePicker(); return; }
 
+  if (!e.target.closest('.popover-anchor')) closeAllPops();
+
   const stopWrap = e.target.closest('[data-action-stop]');
   const actionEl = e.target.closest('[data-action]');
   if (stopWrap && actionEl && (actionEl.dataset.action === 'open-asset-drawer' || actionEl.dataset.action === 'open-task-drawer') && stopWrap !== actionEl) return;
@@ -2013,7 +2169,19 @@ document.addEventListener('click', async e => {
     case 'safety-on': await setSafetyProtected(true); break;
     case 'safety-off': await setSafetyProtected(false); break;
     case 'start-daemon': await startWorker('daemon'); break;
-    case 'start-once': await startWorker('once'); break;
+    case 'start-once': closeAllPops(); await startWorker('once'); break;
+    case 'toggle-pop': togglePop(actionEl.dataset.pop); break;
+    case 'focus-assets': {
+      $('assetPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      restoreFocus($('assetFilter'));
+      const ap = $('assetPanel'); ap.style.boxShadow = '0 0 0 2px var(--accent)';
+      setTimeout(() => { ap.style.boxShadow = ''; }, 1200);
+      break;
+    }
+    case 'clear-task-filters':
+      filterStatus = ''; taskSearchText = ''; taskPlatFilterVal = '';
+      $('taskSearch').value = ''; lastTaskSig = ''; renderTasks();
+      break;
     case 'stop-worker': await stopWorker(); break;
     case 'login-account': await loginAccount(actionEl.dataset.name); break;
     case 'check-accounts': await checkAccounts(); break;
@@ -2248,7 +2416,12 @@ document.addEventListener('keydown', e => {
     scanAssets('manual').then(() => toast('已重新扫描（未保存的草稿与勾选已保留）', 'success'));
     return;
   }
+  if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('asset-row')) {
+    e.preventDefault(); openAssetDrawer(e.target.dataset.vp); return;
+  }
   if (e.key !== 'Escape') return;
+  const openPop = document.querySelector('.popover.show');
+  if (openPop) { const pid = openPop.id; closeAllPops(); restoreFocus(document.querySelector('[data-pop="' + pid + '"]')); return; }
   if ($('confirmMask').classList.contains('show')) { settleConfirm(false); return; }
   if ($('modalMask').classList.contains('show')) { closeModal(); return; }
   if ($('pickerMask').classList.contains('show')) { closePicker(); return; }
