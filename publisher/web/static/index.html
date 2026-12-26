@@ -4,27 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>视频发布工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230b0f15'/%3E%3Cpath d='M9 7.5v9l7.5-4.5z' fill='%2338bdf8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/theme.css">
+<script src="/static/icons.js"></script>
 <style>
-  :root {
-    --bg: #0b1220; --panel: #111b2e; --panel2: #17243b; --border: #24344f;
-    --text: #e5edf8; --muted: #8fa3bf; --accent: #38bdf8;
-    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --blue: #3b82f6;
-  }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
-  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 12px; transition: .15s; white-space: nowrap; }
+  body { margin: 0; font-family: var(--font-sans); background: var(--bg); color: var(--text); font-size: 13px; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: var(--radius-sm); padding: 5px 10px; font-size: 12px; line-height: 1.2; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background var(--dur) var(--ease); white-space: nowrap; }
   button:hover { border-color: var(--accent); color: var(--accent); }
-  button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-  button.primary:hover { background: #0369a1; color: #fff; }
-  button.danger { border-color: #7f1d1d; color: #fca5a5; }
-  button.danger:hover { border-color: var(--red); color: #fff; background: rgba(239,68,68,.15); }
-  button.danger-solid { background: #b91c1c; border-color: #dc2626; color: #fff; }
-  button.danger-solid:hover { background: #991b1b; color: #fff; }
-  button.sm { padding: 3px 8px; font-size: 11.5px; }
+  button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+  button.danger { border-color: var(--danger-border); color: var(--red-text-soft); }
+  button.danger:hover { border-color: var(--red); color: var(--on-accent); background: rgba(239,68,68,.15); }
+  button.danger-solid { background: var(--danger-solid); border-color: var(--danger-solid-border); color: var(--on-accent); }
+  button.danger-solid:hover { background: var(--danger-solid-hover); color: var(--on-accent); }
+  button.sm { padding: 3px 8px; font-size: var(--fs-11); gap: 4px; }
   button:disabled { opacity: .42; cursor: not-allowed; }
   input[type=text], input[type=number], textarea, select {
-    background: #0d1626; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 100%; font-family: inherit;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; font-size: 12px; width: 100%; font-family: inherit; transition: border-color var(--dur) var(--ease);
   }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
   textarea { resize: vertical; min-height: 56px; }
@@ -32,35 +30,35 @@
   input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .muted { color: var(--muted); }
-  .small { font-size: 11.5px; }
+  .small { font-size: var(--fs-11); }
 
   /* 顶栏 */
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
-  .topbar h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .5px; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; background: var(--panel2); border: 1px solid var(--border); }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-sticky); }
+  .topbar h1 { font-size: var(--fs-15); margin: 0; font-weight: 600; letter-spacing: .3px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: var(--fs-11); background: var(--panel2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex-shrink: 0; }
-  .dot.green { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.6); }
+  .dot.green { background: var(--green); box-shadow: 0 0 6px rgba(34,197,94,.55); }
   .dot.red { background: var(--red); }
   .dot.amber { background: var(--amber); }
   .sep { width: 1px; height: 22px; background: var(--border); }
-  .safety-switch { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .safety-switch { display: inline-flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); }
   .safety-switch button { border: none; border-radius: 0; padding: 6px 12px; font-weight: 600; background: var(--panel2); color: var(--muted); }
-  .safety-switch button.active-safe { background: rgba(34,197,94,.2); color: #4ade80; box-shadow: inset 0 0 0 1px rgba(34,197,94,.5); }
-  .safety-switch button.active-live { background: rgba(239,68,68,.25); color: #fca5a5; box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
-  .hot-hint { font-size: 11px; color: #4ade80; min-width: 0; }
+  .safety-switch button.active-safe { background: rgba(34,197,94,.2); color: var(--green-text); box-shadow: inset 0 0 0 1px rgba(34,197,94,.5); }
+  .safety-switch button.active-live { background: rgba(239,68,68,.25); color: var(--red-text-soft); box-shadow: inset 0 0 0 1px rgba(239,68,68,.6); }
+  .hot-hint { font-size: var(--fs-11); color: var(--green-text); min-width: 0; }
 
   /* 账号条 */
-  .accounts-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 16px; background: #0e1728; border-bottom: 1px solid var(--border); }
-  .acc-card { display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
-  .plat-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: #7dd3fc; white-space: nowrap; }
+  .accounts-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .acc-card { display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .plat-tag { font-size: var(--fs-11); padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,.14); color: var(--accent-text); white-space: nowrap; }
   .plat-tag.douyin { background: rgba(244,63,94,.16); color: #fda4af; }
-  .plat-tag.bilibili { background: rgba(56,189,248,.18); color: #7dd3fc; }
+  .plat-tag.bilibili { background: rgba(56,189,248,.18); color: var(--accent-text); }
 
   /* 三栏布局与拖拽把手 */
   .layout { display: grid; grid-template-columns: var(--col-left, 390px) 10px minmax(380px, 1fr) 10px var(--col-right, 430px); gap: 0; padding: 10px 14px 16px; align-items: start; }
   .col-mid { min-width: 0; }
   .col-resizer { height: 100%; min-height: 600px; cursor: col-resize; position: relative; }
-  .col-resizer::after { content: ''; position: absolute; left: 4px; top: 40px; bottom: 40px; width: 2px; background: var(--border); border-radius: 2px; transition: .15s; }
+  .col-resizer::after { content: ''; position: absolute; left: 4px; top: 40px; bottom: 40px; width: 2px; background: var(--border); border-radius: 2px; transition: background var(--dur) var(--ease); }
   .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
   @media (max-width: 1350px) {
     .layout { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -69,110 +67,109 @@
   }
   @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .col-right { grid-column: auto; } }
 
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 12px; }
   .panel-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); font-weight: 600; flex-wrap: wrap; }
   .panel-bd { padding: 10px 12px; }
 
   /* 素材紧凑列表 */
-  .asset-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin-bottom: 6px; cursor: pointer; transition: .12s; }
-  .asset-row:hover { border-color: #3b5580; }
-  .asset-row.active { border-color: var(--accent); background: rgba(56,189,248,.08); }
+  .asset-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel2); margin-bottom: 6px; cursor: pointer; transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+  .asset-row:hover { border-color: var(--border-strong); }
+  .asset-row.active { border-color: var(--accent); background: var(--accent-soft); }
   .asset-row.drag-over { border-color: var(--accent); border-style: dashed; }
   .asset-row input[type=checkbox] { flex-shrink: 0; margin: 0; }
-  .asset-thumb-sm { width: 68px; height: 44px; object-fit: cover; border-radius: 5px; background: #0b1220; border: 1px solid var(--border); flex-shrink: 0; }
-  .asset-thumb-none { width: 68px; height: 44px; border-radius: 5px; background: #0b1220; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 10px; flex-shrink: 0; }
+  .asset-thumb-sm { width: 68px; height: 44px; object-fit: cover; border-radius: 5px; background: var(--bg); border: 1px solid var(--border); flex-shrink: 0; }
+  .asset-thumb-none { width: 68px; height: 44px; border-radius: 5px; background: var(--bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-11); flex-shrink: 0; }
   .asset-row-main { flex: 1; min-width: 0; }
   .asset-row-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .asset-row-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .asset-row-sub { font-size: var(--fs-11); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
   .asset-row-acts { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
-  .tag-warn { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(245,158,11,.18); color: #fbbf24; }
-  .tag-dirty { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(56,189,248,.18); color: #7dd3fc; }
-  .tag-ok { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(34,197,94,.16); color: #4ade80; }
-  .tag-err { font-size: 10px; padding: 0 5px; border-radius: 3px; background: rgba(239,68,68,.2); color: #fca5a5; }
+  .tag-warn { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(245,158,11,.18); color: var(--amber-text); }
+  .tag-dirty { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(56,189,248,.18); color: var(--accent-text); }
+  .tag-ok { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(34,197,94,.16); color: var(--green-text); }
+  .tag-err { font-size: var(--fs-11); padding: 0 5px; border-radius: 3px; background: rgba(239,68,68,.2); color: var(--red-text-soft); }
 
-  details.coll { border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,.015); margin-bottom: 8px; }
+  details.coll { border: 1px solid var(--border); border-radius: var(--radius-md); background: rgba(255,255,255,.015); margin-bottom: 8px; }
   details.coll summary { cursor: pointer; padding: 7px 10px; font-size: 12px; color: var(--text); font-weight: 600; user-select: none; }
   .coll-bd { padding: 0 10px 10px; }
   .field { margin-bottom: 8px; }
   .field label { display: block; margin-bottom: 3px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .dir-status { font-size: 11px; color: var(--muted); margin: 0 0 8px; line-height: 1.6; word-break: break-all; }
+  .dir-status { font-size: var(--fs-11); color: var(--muted); margin: 0 0 8px; line-height: 1.6; word-break: break-all; }
   .dir-status b { color: var(--text); font-weight: 600; }
-  .dir-status .dir-warn { color: #fbbf24; }
+  .dir-status .dir-warn { color: var(--amber-text); }
 
   /* 任务列表 */
   .stat-chips { display: flex; gap: 5px; flex-wrap: wrap; }
-  .chip { cursor: pointer; padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: 11.5px; color: var(--text); }
-  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,.1); }
-  .task-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; background: var(--panel2); cursor: pointer; }
-  .task-card:hover { border-color: #3b5580; }
+  .chip { cursor: pointer; padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--border); font-size: var(--fs-11); color: var(--text); transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background var(--dur) var(--ease); }
+  .chip:hover { border-color: var(--border-strong); }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .task-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 10px; margin-bottom: 7px; background: var(--panel2); cursor: pointer; transition: border-color var(--dur) var(--ease); }
+  .task-card:hover { border-color: var(--border-strong); }
   .task-card.running { border-color: rgba(56,189,248,.55); }
-  .task-card.selected { background: rgba(56,189,248,.09); }
-  .st-pill { font-size: 10.5px; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
-  .st-pending { background: rgba(245,158,11,.16); color: #fbbf24; }
-  .st-running { background: rgba(56,189,248,.18); color: #38bdf8; }
-  .st-success { background: rgba(34,197,94,.16); color: #4ade80; }
-  .st-failed { background: rgba(239,68,68,.18); color: #f87171; }
-  .st-canceled { background: rgba(143,163,191,.18); color: #cbd5e1; }
-  .st-label-pending { color: #fbbf24; } .st-label-running { color: #38bdf8; }
-  .st-label-success { color: #4ade80; } .st-label-failed { color: #f87171; } .st-label-canceled { color: #cbd5e1; }
-  .progress-track { height: 5px; background: #0b1220; border-radius: 4px; overflow: hidden; margin: 5px 0 3px; }
-  .progress-bar { height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); width: 0%; transition: width .3s; }
+  .task-card.selected { background: var(--accent-soft); }
+  .st-pill { font-size: var(--fs-11); padding: 1px 7px; border-radius: 4px; font-weight: 600; }
+  .st-pending { background: rgba(245,158,11,.16); color: var(--amber-text); }
+  .st-running { background: rgba(56,189,248,.18); color: var(--accent); }
+  .st-success { background: rgba(34,197,94,.16); color: var(--green-text); }
+  .st-failed { background: rgba(239,68,68,.18); color: var(--red-text); }
+  .st-canceled { background: rgba(143,163,191,.18); color: var(--text-dim); }
+  .st-label-pending { color: var(--amber-text); } .st-label-running { color: var(--accent); }
+  .st-label-success { color: var(--green-text); } .st-label-failed { color: var(--red-text); } .st-label-canceled { color: var(--text-dim); }
+  .progress-track { height: 5px; background: var(--bg); border-radius: 4px; overflow: hidden; margin: 5px 0 3px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent-strong), var(--accent)); width: 0%; transition: width .3s var(--ease); }
   .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  pre.err-pre { background: #0b1220; border: 1px solid rgba(239,68,68,.35); color: #fca5a5; border-radius: 6px; padding: 8px 10px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow: auto; margin: 6px 0; }
+  pre.err-pre { background: var(--bg); border: 1px solid rgba(239,68,68,.35); color: var(--red-text-soft); border-radius: var(--radius-sm); padding: 8px 10px; font-size: var(--fs-11); white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow: auto; margin: 6px 0; font-family: var(--font-mono); }
 
   /* 实时画面 */
-  .live-screen-wrap { background: #060a13; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; position: relative; }
+  .live-screen-wrap { background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; position: relative; }
   .live-screen-wrap.has-img { cursor: zoom-in; }
   .live-screen-wrap.has-img:hover { border-color: var(--accent); }
   .live-screen-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .live-placeholder { color: var(--muted); padding: 24px; text-align: center; line-height: 1.7; }
-  .panel.live-maximized { position: fixed; inset: 14px; z-index: 90; margin: 0; display: flex; flex-direction: column; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 20px 50px rgba(0,0,0,.6); }
+  .panel.live-maximized { position: fixed; inset: 14px; z-index: var(--z-live-max); margin: 0; display: flex; flex-direction: column; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 20px 50px rgba(0,0,0,.6); }
   .panel.live-maximized .panel-hd { flex-shrink: 0; }
   .panel.live-maximized .panel-bd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .panel.live-maximized .live-screen-wrap { flex: 1; min-height: 0; aspect-ratio: auto; }
   .panel.live-maximized #liveCaption { flex-shrink: 0; }
 
-  .log-box { height: 250px; overflow-y: auto; background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Consolas, "Courier New", monospace; font-size: 11.5px; line-height: 1.55; }
-  .log-line { white-space: pre-wrap; word-break: break-all; color: #b8c7dd; }
-  .log-line.error { color: #f87171; } .log-line.success { color: #4ade80; } .log-line.warn { color: #fbbf24; }
+  .log-box { height: 250px; overflow-y: auto; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 7px 9px; font-family: var(--font-mono); font-size: var(--fs-11); line-height: 1.55; }
+  .log-line { white-space: pre-wrap; word-break: break-all; color: var(--log-text); }
+  .log-line.error { color: var(--red-text); } .log-line.success { color: var(--green-text); } .log-line.warn { color: var(--amber-text); }
   .log-line.has-task { cursor: pointer; }
-  .log-line.has-task:hover { background: rgba(56,189,248,.08); }
-  .log-time { color: #52657f; margin-right: 6px; }
+  .log-line.has-task:hover { background: var(--accent-soft); }
+  .log-time { color: var(--muted); margin-right: 6px; }
 
   /* 右侧滑详情抽屉 */
-  .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 110; display: none; }
+  .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: var(--z-drawer-mask); display: none; }
   .drawer-mask.show { display: block; }
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw); background: var(--panel); border-left: 1px solid var(--border); box-shadow: -16px 0 40px rgba(0,0,0,.45); z-index: 115; transform: translateX(105%); transition: transform .2s ease; display: flex; flex-direction: column; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw); background: var(--panel); border-left: 1px solid var(--border); box-shadow: -16px 0 40px rgba(0,0,0,.45); z-index: var(--z-drawer); transform: translateX(105%); transition: transform .2s var(--ease); display: flex; flex-direction: column; }
   .drawer.show { transform: translateX(0); }
   .drawer-hd { flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
   .drawer-bd { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; }
   .drawer-ft { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel); }
   .cover-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
   .cover-mini { width: 78px; cursor: pointer; text-align: center; }
-  .cover-mini img { width: 78px; height: 54px; object-fit: contain; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; display: block; }
+  .cover-mini img { width: 78px; height: 54px; object-fit: contain; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); display: block; }
   .cover-mini:hover img { border-color: var(--accent); }
-  .cover-mini span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; word-break: break-all; }
-  .plat-block { border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; background: var(--panel2); }
+  .cover-mini span { display: block; font-size: var(--fs-11); color: var(--muted); margin-top: 2px; word-break: break-all; }
+  .plat-block { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px 10px; margin-bottom: 8px; background: var(--panel2); }
   .modal video { width: 100%; max-height: 56vh; background: #000; display: block; }
 
   /* 素材选择器弹窗（iframe 内嵌 /picker）；用 .modal-mask.picker-mask 提高优先级，避免被后面的 .modal-mask z-index 覆盖 */
-  .modal-mask.picker-mask { z-index: 130; padding: 18px; }
-  .picker-modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: min(1120px, 96vw); height: min(820px, 92vh); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+  .modal-mask.picker-mask { z-index: var(--z-picker); padding: 18px; }
+  .picker-modal { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); width: min(1120px, 96vw); height: min(820px, 92vh); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
   .picker-hd { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px 9px 14px; border-bottom: 1px solid var(--border); }
   .picker-hd-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .picker-target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .picker-frame { flex: 1; width: 100%; border: 0; background: var(--bg); display: block; }
 
-  /* 通用弹窗
-     层级约定（低→高）：顶栏 40 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115 < 素材选择器弹窗 130 < 预览弹窗 140 < 二次确认 160 < toast 200
-     预览弹窗必须高于抽屉（抽屉里的封面/视频预览要盖在抽屉上面），素材选择器弹窗低于预览与二次确认 */
-  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: 140; padding: 24px; }
+  /* 通用弹窗（层级令牌见 theme.css 的 --z-*：预览弹窗 140 必须高于抽屉 115，选择器 130，二次确认 160） */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; z-index: var(--z-modal); padding: 24px; }
   .modal-mask.show { display: flex; }
-  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 1000px; width: 100%; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); max-width: 1000px; width: 100%; max-height: 90vh; overflow: auto; display: flex; flex-direction: column; }
   .modal-hd { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
   #modalBody { overflow: auto; }
-  .preview-stage { flex: 0 0 auto; background: #060a13; display: flex; justify-content: center; align-items: center; padding: 10px; max-height: 70vh; overflow: auto; }
+  .preview-stage { flex: 0 0 auto; background: var(--bg-deep); display: flex; justify-content: center; align-items: center; padding: 10px; max-height: 70vh; overflow: auto; }
   .preview-stage img { max-width: 100%; max-height: 66vh; object-fit: contain; display: block; }
   .modal-mask.maximized { padding: 14px; background: rgba(0,0,0,.62); }
   .modal-mask.maximized .modal { max-width: none; width: 100%; height: 100%; max-height: none; overflow: hidden; }
@@ -182,22 +179,22 @@
   .modal-mask.maximized .modal video { max-height: calc(100vh - 280px); }
 
   /* 二次确认弹窗（层级最高） */
-  .confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 160; padding: 24px; }
+  .confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: var(--z-confirm); padding: 24px; }
   .confirm-mask.show { display: flex; }
-  .confirm-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 560px; max-width: 100%; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .confirm-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); width: 560px; max-width: 100%; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   .confirm-box.danger { border-color: rgba(239,68,68,.7); }
-  .confirm-hd { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 700; }
-  .confirm-box.danger .confirm-hd { color: #fca5a5; background: rgba(239,68,68,.1); }
+  .confirm-hd { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: var(--fs-15); font-weight: 700; }
+  .confirm-box.danger .confirm-hd { color: var(--red-text-soft); background: rgba(239,68,68,.1); }
   .confirm-bd { padding: 12px 16px; overflow-y: auto; }
   .confirm-ft { padding: 11px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
-  .confirm-list { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0; max-height: 260px; overflow-y: auto; font-size: 12px; }
-  .confirm-item { padding: 5px 0; border-bottom: 1px dashed #1c2b44; }
+  .confirm-list { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 10px; margin: 8px 0; max-height: 260px; overflow-y: auto; font-size: 12px; }
+  .confirm-item { padding: 5px 0; border-bottom: 1px dashed var(--border); }
   .confirm-item:last-child { border-bottom: none; }
-  .ack-box { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); margin-top: 10px; cursor: pointer; color: #fecaca; font-size: 12.5px; }
+  .ack-box { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border-radius: var(--radius-md); background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); margin-top: 10px; cursor: pointer; color: var(--red-text-faint); font-size: 12.5px; }
 
-  .toast { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: 420px; transition: right .2s ease; }
+  .toast { position: fixed; right: 18px; bottom: 18px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; max-width: 420px; transition: right .2s var(--ease); }
   body.drawer-open .toast { right: min(578px, calc(94vw + 18px)); max-width: min(360px, calc(100vw - 600px)); }
-  .toast-item { background: #1e293b; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; font-size: 12px; }
+  .toast-item { background: var(--panel3); border: 1px solid var(--accent); padding: 10px 14px; border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: pre-wrap; font-size: 12px; }
   .toast-item.error { border-color: var(--red); } .toast-item.success { border-color: var(--green); }
 </style>
 </head>
@@ -208,14 +205,14 @@
   <span class="badge" id="workerBadge"><span class="dot" id="workerDot"></span><span id="workerText">Worker 未运行</span></span>
   <div class="sep"></div>
   <div class="safety-switch" title="安全总开关：演练保护开启时，入队和执行都强制只填不发。解除保护后新入队的任务才会真发，已入队的演练任务仍保持演练。">
-    <button id="btnSafetyOn" class="active-safe" data-action="safety-on">演练保护中</button>
-    <button id="btnSafetyOff" data-action="safety-off">允许正式发表</button>
+    <button id="btnSafetyOn" class="active-safe" data-action="safety-on" data-icon="lock">演练保护中</button>
+    <button id="btnSafetyOff" data-action="safety-off" data-icon="lock-open">允许正式发表</button>
   </div>
-  <span class="small" id="safetyNote" style="color:#4ade80">入队与执行均强制演练</span>
+  <span class="small" id="safetyNote" style="color:var(--green-text)">入队与执行均强制演练</span>
   <div class="sep"></div>
-  <button class="primary" id="btnStartDaemon" data-action="start-daemon">启动守护队列</button>
-  <button id="btnStartOnce" data-action="start-once">跑一轮</button>
-  <button class="danger" id="btnStopWorker" data-action="stop-worker" disabled>停止 Worker</button>
+  <button class="primary" id="btnStartDaemon" data-action="start-daemon" data-icon="play">启动守护队列</button>
+  <button id="btnStartOnce" data-action="start-once" data-icon="step-forward">跑一轮</button>
+  <button class="danger" id="btnStopWorker" data-action="stop-worker" data-icon="square" disabled>停止 Worker</button>
   <label class="row" style="gap:4px">窗口
     <select id="workerBrowserMode" style="width:auto">
       <option value="dev">最大化显示</option>
@@ -238,14 +235,14 @@
         <span>素材库 <span class="badge" id="assetCountBadge">0</span></span>
         <div class="row" style="gap:5px">
           <input type="file" id="uploadInput" multiple accept="video/*,image/*,.yaml,.yml,.json" style="display:none">
-          <button class="sm" data-action="upload-click" id="btnUpload" title="打开素材选择器弹窗：挑选文件/文件夹后上传到当前素材目录（config.yaml 的 inbox_dir）；也可直接拖拽文件到此面板">上传素材</button>
-          <button class="sm primary" data-action="scan-assets" id="btnScanAssets">扫描</button>
+          <button class="sm" data-action="upload-click" id="btnUpload" data-icon="upload" title="打开素材选择器弹窗：挑选文件/文件夹后上传到当前素材目录（config.yaml 的 inbox_dir）；也可直接拖拽文件到此面板">上传素材</button>
+          <button class="sm primary" data-action="scan-assets" id="btnScanAssets" data-icon="refresh-cw">扫描</button>
         </div>
       </div>
       <div class="panel-bd">
         <div class="row" style="margin-bottom:4px">
           <input type="text" id="scanDir" placeholder="素材目录路径" style="flex:1;min-width:120px">
-          <button class="sm" id="btnPickFolder" data-action="pick-folder" title="弹出系统文件夹选择框；选中的文件夹会写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">选择文件夹</button>
+          <button class="sm" id="btnPickFolder" data-action="pick-folder" data-icon="folder" title="弹出系统文件夹选择框；选中的文件夹会写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">选择文件夹</button>
           <label class="row" style="gap:3px;white-space:nowrap" title="多级配置继承：全局 defaults → 上级公共配置 → 本目录公共配置 → 视频同名 yaml">
             <input type="checkbox" id="scanRecursive" checked> 递归
           </label>
@@ -283,7 +280,7 @@
             </div>
             <div class="row" style="justify-content:space-between;margin-top:4px">
               <label class="row" style="gap:4px"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
-              <button class="sm" data-action="save-selected-yaml" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存到 YAML</button>
+              <button class="sm" data-action="save-selected-yaml" data-icon="save" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存到 YAML</button>
             </div>
           </div>
         </details>
@@ -306,8 +303,8 @@
       <div class="panel-hd">
         <span>任务队列 <span class="badge" id="taskTotalBadge">0</span></span>
         <div class="row" style="gap:5px">
-          <button class="sm" data-action="retry-all-failed">重试全部失败</button>
-          <button class="sm" data-action="refresh-tasks">刷新</button>
+          <button class="sm" data-action="retry-all-failed" data-icon="rotate-ccw">重试全部失败</button>
+          <button class="sm" data-action="refresh-tasks" data-icon="refresh-cw">刷新</button>
         </div>
       </div>
       <div class="panel-bd">
@@ -319,9 +316,9 @@
         <div class="row" style="justify-content:space-between;margin-bottom:8px;padding:6px 8px;background:var(--panel2);border-radius:6px;border:1px solid var(--border)">
           <label class="row" style="gap:5px"><input type="checkbox" id="taskSelectAll"> 已选 <b id="selTaskCount">0</b></label>
           <div class="row" style="gap:5px">
-            <button class="sm" data-action="bulk-retry-tasks">重试</button>
-            <button class="sm" data-action="bulk-cancel-tasks">取消</button>
-            <button class="sm danger" data-action="bulk-delete-tasks">删除记录</button>
+            <button class="sm" data-action="bulk-retry-tasks" data-icon="rotate-ccw">重试</button>
+            <button class="sm" data-action="bulk-cancel-tasks" data-icon="x">取消</button>
+            <button class="sm danger" data-action="bulk-delete-tasks" data-icon="trash-2">删除记录</button>
           </div>
         </div>
         <div id="taskList"><div class="muted small">暂无任务</div></div>
@@ -335,7 +332,7 @@
   <div class="col-right">
     <div class="panel" id="livePanel">
       <div class="panel-hd">
-        <span class="row" style="gap:6px">实时执行画面 <span class="badge" id="liveStreamBadge" style="display:none;color:#4ade80">● 实时流</span></span>
+        <span class="row" style="gap:6px">实时执行画面 <span class="badge" id="liveStreamBadge" style="display:none;color:var(--green-text)">● 实时流</span></span>
         <div class="row" style="gap:5px">
           <select id="liveSrcMode" style="width:auto" title="实时视频流：连续画面；步骤截图：关键节点静态截图">
             <option value="stream">实时视频流</option>
@@ -348,8 +345,8 @@
           </select>
           <label class="row small" style="gap:3px"><input type="checkbox" id="liveAuto" checked> 自动跟随</label>
           <select id="liveTaskSelect" style="width:auto;max-width:130px"><option value="">空闲中</option></select>
-          <button class="sm" data-action="live-preview" id="btnLivePreview">预览</button>
-          <button class="sm" data-action="live-max" id="btnLiveMax">放大</button>
+          <button class="sm" data-action="live-preview" id="btnLivePreview" data-icon="eye">预览</button>
+          <button class="sm" data-action="live-max" id="btnLiveMax" data-icon="maximize-2">放大</button>
         </div>
       </div>
       <div class="panel-bd">
@@ -369,7 +366,7 @@
         <span>实时日志 <span class="small muted" style="font-weight:normal">（点击带任务号的日志看详情）</span></span>
         <div class="row" style="gap:6px">
           <label class="row small" style="gap:3px"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
-          <button class="sm" data-action="clear-logs">清空显示</button>
+          <button class="sm" data-action="clear-logs" data-icon="trash-2">清空显示</button>
         </div>
       </div>
       <div class="panel-bd">
@@ -396,7 +393,7 @@
       <div style="font-weight:700;font-size:14px;word-break:break-all" id="drawerTitle">详情</div>
       <div class="small muted ellipsis" id="drawerSub" style="margin-top:3px"></div>
     </div>
-    <button class="sm" data-action="close-drawer">关闭 (Esc)</button>
+    <button class="sm" data-action="close-drawer" data-icon="x">关闭 (Esc)</button>
   </div>
   <div class="drawer-bd" id="drawerBody"></div>
   <div class="drawer-ft" id="drawerFooter"></div>
@@ -408,8 +405,8 @@
     <div class="modal-hd">
       <b id="modalTitle">预览</b>
       <div class="row" style="flex-wrap:nowrap">
-        <button class="sm" data-action="modal-max" id="btnModalMax">放大</button>
-        <button class="sm" data-action="close-modal">关闭 (Esc)</button>
+        <button class="sm" data-action="modal-max" id="btnModalMax" data-icon="maximize-2">放大</button>
+        <button class="sm" data-action="close-modal" data-icon="x">关闭 (Esc)</button>
       </div>
     </div>
     <div id="modalBody"></div>
@@ -453,7 +450,7 @@
         <b style="font-size:14px" id="pickerTitle">选择素材</b>
         <span class="small muted picker-target" id="pickerTarget"></span>
       </div>
-      <button class="sm" data-action="close-picker" title="关闭选择窗口（不会上传任何文件）">关闭 ✕</button>
+      <button class="sm" data-action="close-picker" data-icon="x" title="关闭选择窗口（不会上传任何文件）">关闭</button>
     </div>
     <iframe id="pickerFrame" class="picker-frame" title="素材选择器" src="about:blank"></iframe>
   </div>
@@ -497,6 +494,7 @@ let stateTimer = null;
 let logBuffer = [];
 
 const $ = id => document.getElementById(id);
+const ico = (name, size = 13) => (window.AppIcon ? window.AppIcon(name, size) : '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mediaUrl = p => '/api/media?path=' + encodeURIComponent(p);
 const pluginNames = () => appState.plugins.map(p => p.name);
@@ -531,7 +529,7 @@ function showConfirm({ title, desc = '', items = [], danger = false, requireAck 
   $('confirmOkBtn').textContent = confirmText;
   $('confirmOkBtn').className = danger ? 'danger-solid' : 'primary';
   let html = '';
-  if (desc) html += `<div class="small" style="line-height:1.6;color:${danger ? '#fecaca' : 'var(--text)'}">${esc(desc)}</div>`;
+  if (desc) html += `<div class="small" style="line-height:1.6;color:${danger ? 'var(--red-text-faint)' : 'var(--text)'}">${esc(desc)}</div>`;
   if (items.length) {
     html += `<div class="confirm-list">` + items.map(it => `<div class="confirm-item">${it}</div>`).join('') + `</div>`;
   }
@@ -565,13 +563,13 @@ function renderWorker() {
   $('btnSafetyOff').className = safe ? '' : 'active-live';
   if (d === false) {
     $('safetyNote').textContent = '强制正式覆盖中（所有任务都会真发！）';
-    $('safetyNote').style.color = '#fca5a5';
+    $('safetyNote').style.color = 'var(--red-text-soft)';
   } else if (safe) {
     $('safetyNote').textContent = running ? '入队与执行均强制演练（强制保护中）' : '入队与执行默认演练保护（Worker 未运行）';
-    $('safetyNote').style.color = '#4ade80';
+    $('safetyNote').style.color = 'var(--green-text)';
   } else {
     $('safetyNote').textContent = running ? '已允许真发：新入队未勾演练的任务将正式发表' : '保护已解除（下次启动 Worker 跟随任务设置）';
-    $('safetyNote').style.color = '#fbbf24';
+    $('safetyNote').style.color = 'var(--amber-text)';
   }
   if (document.activeElement !== $('workerBrowserMode')) $('workerBrowserMode').value = w.opts?.browser_mode || 'online';
   if (document.activeElement !== $('workerCount')) $('workerCount').value = w.opts?.workers || 1;
@@ -581,7 +579,7 @@ function renderWorker() {
 function renderEnqueueBtnText() {
   const n = [...selected].length;
   const btn = $('btnEnqueueSelected');
-  btn.textContent = `批量加入队列（已选 ${n} 个）`;
+  btn.innerHTML = ico('send', 14) + `批量加入队列（已选 ${n} 个）`;
   btn.className = isSafetyProtected() ? 'primary' : 'danger-solid';
   $('selCountLabel').textContent = String(n);
   $('bulkActionHint').textContent = isSafetyProtected()
@@ -612,7 +610,7 @@ async function setSafetyProtected(on) {
     `不受影响：队列里已存在的 <b>演练任务仍保持演练</b>，不会被改成真发`,
   ];
   if (pendingReal > 0 && appState.worker.running) {
-    items.push(`<span style="color:#f87171"><b>注意：当前队列已有 ${pendingReal} 个入队时就是「正式」的等待任务，Worker 马上就会真发它们！</b></span>`);
+    items.push(`<span style="color:var(--red-text)"><b>注意：当前队列已有 ${pendingReal} 个入队时就是「正式」的等待任务，Worker 马上就会真发它们！</b></span>`);
   }
   const ok = await showConfirm({
     title: '解除演练保护，允许正式发表？', danger: true, requireAck: true,
@@ -637,7 +635,7 @@ async function startWorker(mode) {
       danger: realCnt > 0, requireAck: realCnt > 0,
       desc: `当前演练保护未开启，Worker 将跟随任务自身的演练/正式标记运行。`,
       items: [
-        `当前等待中任务 <b>${pend.length}</b> 个，其中未标演练的正式任务 <b style="color:#f87171">${realCnt}</b> 个`,
+        `当前等待中任务 <b>${pend.length}</b> 个，其中未标演练的正式任务 <b style="color:var(--red-text)">${realCnt}</b> 个`,
         `窗口模式：${$('workerBrowserMode').value === 'online' ? '自动最小化' : '最大化显示'} ｜ 并发：${esc($('workerCount').value)}`,
       ],
       ackText: realCnt > 0 ? `我确认允许上述 ${realCnt} 个正式任务真实发表到平台` : '',
@@ -703,7 +701,7 @@ function renderAccounts(force = false) {
       <button class="sm" data-action="login-account" data-name="${esc(a.name)}" ${a.logging_in ? 'disabled' : ''}>扫码登录</button>
     </div>`;
   }
-  html += `<button class="sm" data-action="check-accounts">检测全部登录态</button>`;
+  html += `<button class="sm" data-action="check-accounts">${ico('refresh-cw', 11)}检测全部登录态</button>`;
   $('accountsBar').innerHTML = html;
 }
 
@@ -839,7 +837,7 @@ function updateInboxDirStatus() {
     el.innerHTML = `素材目录已写入 config.yaml：<b>${esc(saved)}</b> · 上传素材会保存到这里`;
   } else {
     el.innerHTML = `<span class="dir-warn">输入框路径尚未写入配置</span>（已保存：${esc(saved)}）` +
-      ` <button class="sm" data-action="save-inbox-dir" title="把输入框里的路径写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">保存为素材目录</button>`;
+      ` <button class="sm" data-action="save-inbox-dir" title="把输入框里的路径写入 config.yaml 的 inbox_dir，之后上传素材也会保存到这里">${ico('save', 11)}保存为素材目录</button>`;
   }
 }
 
@@ -865,9 +863,8 @@ async function saveInboxDir(dir) {
 async function pickFolder() {
   const btn = $('btnPickFolder');
   if (!btn || btn.disabled) return;
-  const oldText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '选择中…';
+  btn.innerHTML = ico('folder', 12) + '<span>选择中…</span>';
   try {
     const r = await api('/api/fs/pick_folder', 'POST', { initial: ($('scanDir').value || '').trim() || appState.inbox_dir || '' });
     if (r.cancelled) { toast(r.message || '已取消选择'); return; }
@@ -876,7 +873,7 @@ async function pickFolder() {
     toast('打开系统文件夹选择框失败: ' + e.message + '（可直接在输入框粘贴路径，再点「保存为素材目录」）', 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = oldText;
+    btn.innerHTML = ico('folder', 12) + '<span>选择文件夹</span>';
   }
 }
 
@@ -933,8 +930,8 @@ function renderAssets() {
         <div class="row" style="gap:4px;margin-top:4px">${platsHtml} ${badges.join(' ')}</div>
       </div>
       <div class="asset-row-acts" data-action-stop="1">
-        <button class="sm" data-action="preview-video" data-idx="${i}">预览</button>
-        <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">入队</button>
+        <button class="sm" data-action="preview-video" data-idx="${i}">${ico('eye', 12)}预览</button>
+        <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">${ico('send', 12)}入队</button>
       </div>
     </div>`;
   }).join('');
@@ -1110,10 +1107,10 @@ async function enqueueFlow(targetAssets, successCloseDrawer = false) {
 
   const s = pre.summary;
   const itemsHtml = pre.items.map(r => {
-    const color = r.status === 'ok' ? (r.effective_dry_run ? '#4ade80' : '#fca5a5') : (r.status === 'skip' ? '#fbbf24' : '#f87171');
+    const color = r.status === 'ok' ? (r.effective_dry_run ? 'var(--green-text)' : 'var(--red-text-soft)') : (r.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text)');
     const stTxt = r.status === 'ok' ? (r.effective_dry_run ? '演练入队' : '真实发表') : (r.status === 'skip' ? '跳过' : '校验拒绝');
-    const wTxt = r.warnings.length ? `<div style="color:#fbbf24;font-size:11px;margin-top:2px">${esc(r.warnings.join('；'))}</div>` : '';
-    const rTxt = r.reason ? `<div style="color:${r.status === 'skip' ? '#fbbf24' : '#fca5a5'};font-size:11px;margin-top:2px">${esc(r.reason)}</div>` : '';
+    const wTxt = r.warnings.length ? `<div style="color:var(--amber-text);font-size:11px;margin-top:2px">${esc(r.warnings.join('；'))}</div>` : '';
+    const rTxt = r.reason ? `<div style="color:${r.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text-soft)'};font-size:11px;margin-top:2px">${esc(r.reason)}</div>` : '';
     return `<span style="color:${color};font-weight:600">[${stTxt}]</span> <span class="plat-tag ${esc(r.platform)}">${esc(r.platform)}</span> ${esc(r.account)} · ${esc(r.title)}${wTxt}${rTxt}`;
   });
 
@@ -1260,7 +1257,7 @@ function openAssetDrawer(vp, forceRebuild = false) {
   $('drawerBody').innerHTML = `
     <div class="small muted" style="margin-bottom:8px">
       配置继承（低→高）：${a.meta_sources && a.meta_sources.length ? esc(a.meta_sources.join(' → ')) : '仅全局默认 / 文件名自动配对'}
-      ${a.warnings && a.warnings.length ? `<div class="small" style="color:#fbbf24;margin-top:4px">提示：${esc(a.warnings.join('；'))}</div>` : ''}
+      ${a.warnings && a.warnings.length ? `<div class="small" style="color:var(--amber-text);margin-top:4px">提示：${esc(a.warnings.join('；'))}</div>` : ''}
     </div>
     <video controls preload="metadata" src="${a.video_url}" style="width:100%;max-height:240px;background:#000;border-radius:8px"></video>
     <div class="small muted" style="margin-top:8px">已配对封面（点击看大图）：</div>
@@ -1278,12 +1275,12 @@ function openAssetDrawer(vp, forceRebuild = false) {
 
   $('drawerFooter').innerHTML = `
     <div class="row" style="gap:5px">
-      <button class="sm" data-action="reset-asset-draft" title="放弃当前未存草稿，恢复为扫描到的 YAML 值">还原草稿</button>
-      <button class="sm" data-action="save-one-yaml">保存到 YAML</button>
+      <button class="sm" data-action="reset-asset-draft" title="放弃当前未存草稿，恢复为扫描到的 YAML 值">${ico('rotate-ccw', 12)}还原草稿</button>
+      <button class="sm" data-action="save-one-yaml">${ico('save', 12)}保存到 YAML</button>
     </div>
     <div class="row" style="gap:6px">
-      <button class="sm" data-action="precheck-one">预检</button>
-      <button class="${isSafetyProtected() ? 'primary' : 'danger-solid'}" data-action="enqueue-one-drawer">加入队列</button>
+      <button class="sm" data-action="precheck-one">${ico('list-checks', 12)}预检</button>
+      <button class="${isSafetyProtected() ? 'primary' : 'danger-solid'}" data-action="enqueue-one-drawer">${ico('send', 12)}加入队列</button>
     </div>`;
   updateAssetTitleHint();
 }
@@ -1295,12 +1292,12 @@ function updateAssetTitleHint() {
   const d = ensureDraft(a);
   const len = (d.title || '').trim().length;
   const el = $('titleLenHint');
-  if (el) el.innerHTML = `<span style="color:${len > 80 ? '#f87171' : len > 30 ? '#fbbf24' : '#4ade80'}">${len} 字${len > 30 ? (len > 80 ? '（超 B站 80 字上限）' : '（超 30 字，抖音将截断）') : ''}</span>`;
+  if (el) el.innerHTML = `<span style="color:${len > 80 ? 'var(--red-text)' : len > 30 ? 'var(--amber-text)' : 'var(--green-text)'}">${len} 字${len > 30 ? (len > 80 ? '（超 B站 80 字上限）' : '（超 30 字，抖音将截断）') : ''}</span>`;
 }
 
 function updateTaskTitleHint(len) {
   const el = $('tTitleLenHint');
-  if (el) el.innerHTML = `<span style="color:${len > 80 ? '#f87171' : len > 30 ? '#fbbf24' : '#4ade80'}">${len} 字</span>`;
+  if (el) el.innerHTML = `<span style="color:${len > 80 ? 'var(--red-text)' : len > 30 ? 'var(--amber-text)' : 'var(--green-text)'}">${len} 字</span>`;
 }
 
 function openTaskDrawer(id, rebuildForm = true) {
@@ -1343,11 +1340,11 @@ function renderTaskDrawer(t) {
         <div class="field" style="grid-column:span 2"><label>B站转载来源 source</label><input type="text" data-tf="source" value="${esc(f.source)}" ${ro}></div>
       </div>`;
   }
-  const modeBadge = t.dry_run ? '<span class="badge" style="color:#fbbf24">入队标记：演练 DRY</span>' : '<span class="badge" style="color:#4ade80">入队标记：正式</span>';
+  const modeBadge = t.dry_run ? '<span class="badge" style="color:var(--amber-text)">入队标记：演练 DRY</span>' : '<span class="badge" style="color:var(--green-text)">入队标记：正式</span>';
   const overrideNote = appState.worker?.opts?.dry_run_override === true
-    ? '<div class="small" style="color:#4ade80;margin-top:4px">● 当前 Worker 强制演练保护开启中：无论下面怎么设置，下一个领取的任务都只演练。</div>'
+    ? '<div class="small" style="color:var(--green-text);margin-top:4px">● 当前 Worker 强制演练保护开启中：无论下面怎么设置，下一个领取的任务都只演练。</div>'
     : appState.worker?.opts?.dry_run_override === false
-      ? '<div class="small" style="color:#f87171;margin-top:4px">● 当前 Worker 被设置为「强制正式」，会覆盖任务自身的演练标记！</div>'
+      ? '<div class="small" style="color:var(--red-text);margin-top:4px">● 当前 Worker 被设置为「强制正式」，会覆盖任务自身的演练标记！</div>'
       : '';
 
   $('drawerTitle').textContent = `任务 #${t.id} · ${t.title}`;
@@ -1384,16 +1381,16 @@ function renderTaskDrawer(t) {
 
   const dryEff = appState.worker?.opts?.dry_run_override === true ? true : (appState.worker?.opts?.dry_run_override === false ? false : f.dry_run);
   $('drawerFooter').innerHTML = running
-    ? `<div class="small muted">任务执行中</div><div class="row"><button class="danger sm" data-action="delete-one-task" data-id="${t.id}" disabled>删除记录</button></div>`
+    ? `<div class="small muted">任务执行中</div><div class="row"><button class="danger sm" data-action="delete-one-task" data-id="${t.id}" disabled>${ico('trash-2', 12)}删除记录</button></div>`
     : `<div class="row" style="gap:5px">
-        ${t.status === 'pending' ? `<button class="danger sm" data-action="cancel-one-task" data-id="${t.id}">取消排队</button>` : `<button class="sm" data-action="retry-one-task" data-id="${t.id}">直接重试</button>`}
-        <button class="danger sm" data-action="delete-one-task" data-id="${t.id}">删除记录</button>
+        ${t.status === 'pending' ? `<button class="danger sm" data-action="cancel-one-task" data-id="${t.id}">${ico('x', 12)}取消排队</button>` : `<button class="sm" data-action="retry-one-task" data-id="${t.id}">${ico('rotate-ccw', 12)}直接重试</button>`}
+        <button class="danger sm" data-action="delete-one-task" data-id="${t.id}">${ico('trash-2', 12)}删除记录</button>
       </div>
       <div class="row" style="gap:6px">
         ${t.status === 'pending'
-          ? `<button class="primary" data-action="save-task" data-requeue="false">保存修改（立即生效）</button>`
-          : `<button class="sm" data-action="save-task" data-requeue="false">仅保存到记录</button>
-             <button class="${dryEff ? 'primary' : 'danger-solid'}" data-action="save-task" data-requeue="true">保存并重新入队</button>`}
+          ? `<button class="primary" data-action="save-task" data-requeue="false">${ico('save', 12)}保存修改（立即生效）</button>`
+          : `<button class="sm" data-action="save-task" data-requeue="false">${ico('save', 12)}仅保存到记录</button>
+             <button class="${dryEff ? 'primary' : 'danger-solid'}" data-action="save-task" data-requeue="true">${ico('send', 12)}保存并重新入队</button>`}
       </div>`;
 }
 
@@ -1428,7 +1425,7 @@ async function saveTaskFromDrawer(requeue) {
         `平台 / 账号：<b>${esc(t?.platform || '')}</b> / <b>${esc(t?.account || '')}</b>`,
         `标题：<b>${esc(body.title)}</b>`,
         `标签：${esc(body.tags.join(', ') || '（无）')}`,
-        `执行方式：<b style="color:${effDry ? '#4ade80' : '#f87171'}">${effDry ? '演练（不真发）' : '正式发表（会真发！）'}</b>`,
+        `执行方式：<b style="color:${effDry ? 'var(--green-text)' : 'var(--red-text)'}">${effDry ? '演练（不真发）' : '正式发表（会真发！）'}</b>`,
       ],
       ackText: effDry ? '' : '我已核对账号与标题，确认重新正式发表',
       confirmText: effDry ? '确认保存并排入队列' : '确认重新正式发表',
@@ -1498,9 +1495,9 @@ function renderTasks() {
         const pct = t.status === 'success' ? 100 : (t.progress || 0);
         const ov = appState.worker?.opts?.dry_run_override;
         const effDry = ov === true ? true : ov === false ? false : t.dry_run;
-        const modeTag = effDry ? '<span class="badge" style="color:#fbbf24;font-size:10px;padding:1px 6px">演练</span>' : '<span class="badge" style="color:#4ade80;font-size:10px;padding:1px 6px">正式</span>';
+        const modeTag = effDry ? '<span class="badge" style="color:var(--amber-text);font-size:10px;padding:1px 6px">演练</span>' : '<span class="badge" style="color:var(--green-text);font-size:10px;padding:1px 6px">正式</span>';
         const checked = taskSelected.has(t.id);
-        const errLine = t.error ? `<div class="small ellipsis" style="color:#f87171;margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
+        const errLine = t.error ? `<div class="small ellipsis" style="color:var(--red-text);margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
         return `<div class="task-card ${t.status} ${checked ? 'selected' : ''}" data-task-row="${t.id}" data-action="open-task-drawer" data-id="${t.id}">
           <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap">
             <div class="row" style="gap:6px;min-width:0;flex-wrap:nowrap">
@@ -1560,7 +1557,7 @@ async function retryTasks(ids, allFailed = false) {
     title: realCnt > 0 ? `确认重新入队 ${rows.length} 个任务（含 ${realCnt} 个正式发表）？` : `确认重新入队 ${rows.length} 个任务？`,
     danger: realCnt > 0, requireAck: realCnt > 0,
     desc: '选中的非执行中任务将重置为等待状态、尝试次数清零，按队列顺序执行。' + (ov === true ? '当前 Worker 强制演练保护开启，所有任务实际只会演练。' : ''),
-    items: rows.slice(0, 12).map(t => `#${t.id} <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span> ${esc(t.title)} <b style="color:${effDry(t) ? '#4ade80' : '#f87171'}">(${effDry(t) ? '演练' : '正式发表'})</b>`),
+    items: rows.slice(0, 12).map(t => `#${t.id} <span class="plat-tag ${esc(t.platform)}">${esc(t.platform)}</span> ${esc(t.title)} <b style="color:${effDry(t) ? 'var(--green-text)' : 'var(--red-text)'}">(${effDry(t) ? '演练' : '正式发表'})</b>`),
     ackText: realCnt > 0 ? `我确认允许上述 ${realCnt} 个正式任务真实发表` : '',
     confirmText: '确认重新入队',
   });
@@ -1615,18 +1612,18 @@ function closeModal() {
   liveModalOpen = false; modalStreamTaskId = null;
   $('modalBody').innerHTML = '';
   $('modalMask').classList.remove('show', 'maximized');
-  $('btnModalMax').textContent = '放大';
+  $('btnModalMax').innerHTML = ico('maximize-2', 12) + '放大';
 }
 function toggleModalMax() {
   const on = !$('modalMask').classList.contains('maximized');
   $('modalMask').classList.toggle('maximized', on);
-  $('btnModalMax').textContent = on ? '还原' : '放大';
+  $('btnModalMax').innerHTML = ico('maximize-2', 12) + (on ? '还原' : '放大');
 }
 function toggleLiveMax(force) {
   const p = $('livePanel');
   const on = typeof force === 'boolean' ? force : !p.classList.contains('live-maximized');
   p.classList.toggle('live-maximized', on);
-  $('btnLiveMax').textContent = on ? '还原' : '放大';
+  $('btnLiveMax').innerHTML = ico('maximize-2', 12) + (on ? '还原' : '放大');
 }
 
 function previewAssetVideo(i) {
@@ -1660,7 +1657,7 @@ function previewCoverByIdx(i, ci) {
       <p><b>尺寸：</b><span id="coverDim">读取中...</span></p>
       <p style="word-break:break-all"><b>文件：</b>${esc(c.name)} ｜ <b>路径：</b>${esc(c.path || '')}</p>
       <div class="row" style="gap:8px;margin-top:8px">
-        <button class="sm primary" data-action="change-cover" data-vp="${esc(a.video_path)}" data-slot="${esc(slot)}" title="选择一张新图片替换这张封面（保存到视频同目录并写入同名 YAML，原 YAML 自动备份）">更换封面（${esc(c.label)}）</button>
+        <button class="sm primary" data-action="change-cover" data-vp="${esc(a.video_path)}" data-slot="${esc(slot)}" title="选择一张新图片替换这张封面（保存到视频同目录并写入同名 YAML，原 YAML 自动备份）">${ico('image', 12)}更换封面（${esc(c.label)}）</button>
         <span class="small muted">${esc(COVER_SLOT_HINTS[slot] || '')}</span>
       </div>
     </div>`;
@@ -1899,7 +1896,7 @@ function scheduleLoadState() { clearTimeout(stateTimer); stateTimer = setTimeout
 
 function connectSSE() {
   const es = new EventSource('/api/events');
-  es.onopen = () => { $('sseStatus').textContent = '● 实时通道已连接'; $('sseStatus').style.color = '#4ade80'; };
+  es.onopen = () => { $('sseStatus').textContent = '● 实时通道已连接'; $('sseStatus').style.color = 'var(--green-text)'; };
   es.onerror = () => { $('sseStatus').textContent = '○ 实时通道重连中...'; $('sseStatus').style.color = '#f59e0b'; };
   es.onmessage = msg => {
     let ev;
@@ -2098,7 +2095,7 @@ document.addEventListener('click', async e => {
       if (!a) break;
       try {
         const r = await precheckItems([draftToPayload(a, ensureDraft(a))]);
-        const pItems = r.items.map(it => `<span class="plat-tag ${esc(it.platform)}">${esc(it.platform)}</span> ${esc(it.account)} · ${esc(it.title)}<div class="small" style="margin-top:2px;color:${it.status === 'ok' ? '#4ade80' : it.status === 'skip' ? '#fbbf24' : '#f87171'}">${it.status === 'ok' ? '校验通过' : it.status === 'skip' ? '跳过' : '拒绝'}${it.reason ? '：' + esc(it.reason) : ''}${it.warnings.length ? ' ｜ 提示：' + esc(it.warnings.join('；')) : ''}</div>`);
+        const pItems = r.items.map(it => `<span class="plat-tag ${esc(it.platform)}">${esc(it.platform)}</span> ${esc(it.account)} · ${esc(it.title)}<div class="small" style="margin-top:2px;color:${it.status === 'ok' ? 'var(--green-text)' : it.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text)'}">${it.status === 'ok' ? '校验通过' : it.status === 'skip' ? '跳过' : '拒绝'}${it.reason ? '：' + esc(it.reason) : ''}${it.warnings.length ? ' ｜ 提示：' + esc(it.warnings.join('；')) : ''}</div>`);
         await showConfirm({ title: '单素材入队预检结果', desc: `通过 ${r.summary.ok} / 跳过 ${r.summary.skip} / 拒绝 ${r.summary.error}`, items: pItems.length ? pItems : ['未选择任何目标平台'], confirmText: '知道了' });
       } catch (err) { toast('预检失败: ' + err.message, 'error'); }
       break;
@@ -2263,6 +2260,7 @@ document.addEventListener('keydown', e => {
 if ($('liveSrcMode')) $('liveSrcMode').value = liveSrcMode;
 if ($('liveQuality')) { $('liveQuality').value = liveQuality; $('liveQuality').disabled = liveSrcMode === 'shot'; }
 initColResizers();
+document.querySelectorAll('[data-icon]').forEach(el => { if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', ico(el.dataset.icon, el.classList.contains('sm') ? 12 : 13)); });
 loadState().then(() => connectSSE());
 setInterval(() => { if (!document.hidden) loadState(); }, 20000);
 </script>

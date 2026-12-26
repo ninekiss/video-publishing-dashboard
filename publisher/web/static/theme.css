@@ -1,0 +1,112 @@
+/*!
+ * 视频发布工作台 · 共享设计令牌与基础样式（零构建，index.html 与 material_picker.html 共用）
+ * 视觉方向：精炼深色工具风（Dark-tech）—— 冷调近黑画布 + 表面亮度分级 + 1px 细边框 + 单一强调色。
+ * 约束：不使用毛玻璃 / backdrop-filter；图标统一走 icons.js（Lucide 子集，class="ico"）。
+ */
+:root {
+  color-scheme: dark;
+
+  /* 画布与表面（由深到浅） */
+  --bg-deep: #06090e;
+  --bg: #0b0f15;
+  --panel: #11161f;
+  --panel2: #171d28;
+  --panel3: #1d2532;
+
+  /* 边框 */
+  --border: #232d3d;
+  --border-strong: #33425a;
+
+  /* 文字 */
+  --text: #e6ebf3;
+  --text-2: #b9c4d6;
+  --muted: #7f8da5;
+
+  /* 强调色（全站唯一主色） */
+  --accent: #38bdf8;
+  --accent-strong: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: rgba(56, 189, 248, .12);
+
+  /* 状态色（实心点 / 进度条） */
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --purple: #a78bfa;
+
+  /* 状态文字与危险按钮（深色底上的高可读色，JS 内联提示也统一引用） */
+  --on-accent: #ffffff;
+  --green-text: #4ade80;
+  --amber-text: #fbbf24;
+  --red-text: #f87171;
+  --red-text-soft: #fca5a5;
+  --red-text-faint: #fecaca;
+  --accent-text: #7dd3fc;
+  --text-dim: #cbd5e1;
+  --log-text: #b8c7dd;
+  --danger-border: #7f1d1d;
+  --danger-solid: #b91c1c;
+  --danger-solid-border: #dc2626;
+  --danger-solid-hover: #991b1b;
+
+  /* 素材类型色（选择器） */
+  --c-video: #a78bfa;
+  --c-video-bg: rgba(167, 139, 250, .16);
+  --c-image: #38bdf8;
+  --c-image-bg: rgba(56, 189, 248, .16);
+  --c-config: #fbbf24;
+  --c-config-bg: rgba(245, 158, 11, .16);
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* 字号 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+
+  /* 层级（低 → 高）：顶栏 40 < 实时画面最大化 90 < 抽屉遮罩 110 < 抽屉 115
+     < 素材选择器弹窗 130 < 预览弹窗 140 < 二次确认 160 < toast 200 */
+  --z-sticky: 40;
+  --z-live-max: 90;
+  --z-drawer-mask: 110;
+  --z-drawer: 115;
+  --z-picker: 130;
+  --z-modal: 140;
+  --z-confirm: 160;
+  --z-toast: 200;
+
+  /* 字体与动效 */
+  --font-sans: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur: .15s;
+
+  /* 键盘焦点环 */
+  --focus-ring: 0 0 0 2px rgba(56, 189, 248, .55);
+}
+
+/* 统一图标（AppIcon 输出） */
+.ico { display: inline-block; flex: none; vertical-align: -0.14em; }
+
+/* 键盘操作时的焦点可见性 */
+:where(button, [role="button"], .chip, .btn, a):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 细滚动条 */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #46587a; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
