@@ -114,6 +114,14 @@ python -m publisher status                   # 查看队列状态
 4. **不干扰用户鼠标与焦点**：测试浏览器优先用 `browser_mode="online"`（最小化）或无头；不要抢焦点、不要移动真实鼠标、不要弹原生文件选择框。
 5. **用户素材保护**：`inbox/` 下用户投放的视频、封面、配置文件属于用户私有数据，**严禁**未经用户明确要求删除、移动、覆盖或提交到 git。
 
+### Web 接口与热更新约定（UI 重构后新增）
+
+- **Worker 参数热更新**：`POST /api/worker/config`（字段 `workers` / `browser_mode` / `dry_run_override` / `hold_seconds`）运行中直接调 `Worker.update_options()` 在线生效并返回 `applied_live: true`，不再返回 409；`dry_run_override` 未传 key 与显式传 `null` 通过 `model_fields_set` / `exclude_unset` 区分。
+- **安全总开关默认值**：`WebState` 初始化 `dry_run_override=True`（每次重启 Web 默认回到演练保护），UI 解除保护时设为 `None`（跟随任务标记），不在 UI 暴露 `False`（避免把存量演练任务强行变真发）。
+- **预检 / YAML 写回**：`POST /api/precheck` 不写库、返回每项状态与 `effective_dry_run`（综合 Worker 覆盖）；`POST /api/assets/save_yaml` 用 `ruamel.yaml` 写同名 sidecar（保留注释，先备份到 `data/yaml_backups/`），路径必须在 `state.allowed_write_roots`（默认 inbox + 已扫描目录）内。
+- **任务元信息更新与删除**：`POST /api/tasks/update`（仅非 running，校验 `plugin.validate`，支持 `requeue` 重置排队）；`POST /api/tasks/delete`（仅删 DB 非 running 记录，绝不碰磁盘文件）。`queue.retry()` 限定 `status != 'running'`。`/api/state` 返回的 `tags`/`extra` 已解析为 JSON 对象/数组（默认 limit 200）。
+- **前端单文件约定**：仍为原生零构建 `publisher/web/static/index.html`。素材编辑在内存 `drafts`（按 `video_path`）中维护，列表 DOM 用 `data-action` 事件委托避免 Windows 反斜杠路径/引号注入；任务列表通过签名比对跳过无变化重绘，SSE `task_progress` 只原地改进度条。测试 UI 时**必须用临时 `config.yaml`（独立 base_dir + 临时 inbox + 独立 data/queue.db）**，严禁对正式 `data/queue.db` 调用删除接口测试。
+
 ## 8. Git 与提交规范
 
 - 仓库采用 `.gitignore` 白名单策略保护素材目录：`/inbox/*` 默认全部忽略，仅精确放行 `文案配置示例.yaml`、`公共配置示例.yaml` 以及 `inbox/2026-12-25/` 下已改名的 `sample_*` 测试素材。
