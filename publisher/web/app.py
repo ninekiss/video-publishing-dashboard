@@ -31,6 +31,7 @@ from publisher.queue import TaskQueue, VALID_STATUSES
 from publisher.scanner import ScannedAsset, build_task_for_platform, scan_directory
 from publisher.worker import Worker
 from publisher.web.live_stream import LiveStreamHub
+from publisher.web.yaml_writer import save_asset_sidecar
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -64,6 +65,9 @@ class WebState:
             self.default_inbox.resolve(),
             (self.base_dir / "data").resolve(),
         }
+        self.allowed_write_roots: set[Path] = {
+            self.default_inbox.resolve(),
+        }
         self._worker_lock = threading.Lock()
         self._worker: Worker | None = None
         self._worker_thread: threading.Thread | None = None
@@ -71,7 +75,7 @@ class WebState:
             "workers": int((self.cfg.get("queue") or {}).get("workers", 1)),
             "headless": False,
             "browser_mode": (self.cfg.get("browser") or {}).get("mode", "dev"),
-            "dry_run_override": None,
+            "dry_run_override": True,
             "hold_seconds": 0.0,
         }
         self.account_logged_in: dict[str, bool | None] = {}
@@ -112,11 +116,50 @@ class WebState:
                 pass
         return False
 
+    def is_yaml_write_allowed(self, video_path: Path) -> bool:
+        try:
+            parent = video_path.resolve().parent
+        except Exception:
+            return False
+        for root in self.allowed_write_roots:
+            try:
+                if parent.is_relative_to(root):
+                    return True
+            except Exception:
+                continue
+        return False
+
     # ---------- Worker 后台线程管理 ----------
     def worker_status(self) -> dict[str, Any]:
         with self._worker_lock:
             alive = self._worker_thread is not None and self._worker_thread.is_alive()
-            return {"running": alive, "opts": dict(self.worker_opts)}
+            opts = dict(self.worker_opts)
+            if alive and self._worker is not None:
+                opts.update(self._worker.snapshot_opts())
+            return {"running": alive, "opts": opts}
+
+    def update_worker_opts(self, opts: dict[str, Any]) -> dict[str, Any]:
+        """热更新 Worker 参数：运行中直接在线修改，未运行则保存为下次启动参数。"""
+        with self._worker_lock:
+            for k in ("workers", "browser_mode", "hold_seconds"):
+                if k in opts and opts[k] is not None:
+                    self.worker_opts[k] = opts[k]
+            if "dry_run_override" in opts:
+                self.worker_opts["dry_run_override"] = opts["dry_run_override"]
+            if "headless" in opts and opts["headless"] is not None:
+                self.worker_opts["headless"] = bool(opts["headless"])
+
+            alive = self._worker_thread is not None and self._worker_thread.is_alive()
+            if alive and self._worker is not None:
+                res = self._worker.update_options(opts)
+                self.worker_opts.update(res["opts"])
+                return {"ok": True, "applied_live": True, **res}
+            return {
+                "ok": True,
+                "applied_live": False,
+                "opts": dict(self.worker_opts),
+                "notes": {"all": "Worker 未在运行，参数已保存，下次启动时生效"},
+            }
 
     def start_worker(self, opts: dict[str, Any]) -> bool:
         with self._worker_lock:
@@ -363,7 +406,7 @@ class EnqueueItem(BaseModel):
     description: str = ""
     tags: list[str] = []
     extra: dict[str, Any] = {}
-    platforms: list[str] = []
+    platforms: list[str] | None = None
     dry_run: bool = False
     platform_overrides: dict[str, dict[str, Any]] = {}
 
@@ -371,6 +414,44 @@ class EnqueueItem(BaseModel):
 class EnqueueRequest(BaseModel):
     items: list[EnqueueItem]
     force: bool = False
+
+
+class PrecheckRequest(BaseModel):
+    items: list[EnqueueItem]
+    force: bool = False
+
+
+class SaveYamlItem(BaseModel):
+    video_path: str
+    fields: dict[str, Any] = {}
+
+
+class SaveYamlRequest(BaseModel):
+    items: list[SaveYamlItem]
+
+
+class WorkerConfigRequest(BaseModel):
+    workers: int | None = None
+    headless: bool | None = None
+    browser_mode: str | None = None
+    dry_run_override: bool | None = None
+    hold_seconds: float | None = None
+
+
+class TaskUpdateRequest(BaseModel):
+    id: int
+    title: str | None = None
+    description: str | None = None
+    tags: list[str] | None = None
+    cover_path: str | None = None
+    extra_updates: dict[str, Any] = {}
+    clear_extra_keys: list[str] = []
+    dry_run: bool | None = None
+    requeue: bool = False
+
+
+class TaskDeleteRequest(BaseModel):
+    ids: list[int] = []
 
 
 class WorkerStartRequest(BaseModel):
@@ -410,7 +491,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     @app.get("/api/state")
-    def get_state(limit: int = 80):
+    def get_state(limit: int = 200):
         with state._login_guard:
             logging_in = set(state._login_running)
             checking = set(state._check_running)
@@ -424,9 +505,21 @@ def create_app(config_path: str | None = None) -> FastAPI:
                 "checking": name in checking,
                 "checked_at": state.account_login_checked_at.get(name),
             })
+        tasks_out = []
+        for row in state.queue.list(limit=limit):
+            d = dict(row)
+            try:
+                d["tags"] = json.loads(d.get("tags") or "[]")
+            except Exception:
+                d["tags"] = []
+            try:
+                d["extra"] = json.loads(d.get("extra") or "{}")
+            except Exception:
+                d["extra"] = {}
+            tasks_out.append(d)
         return {
             "counts": state.queue.counts(),
-            "tasks": state.queue.list(limit=limit),
+            "tasks": tasks_out,
             "worker": state.worker_status(),
             "accounts": accounts,
             "plugins": [{"name": p.name, "display_name": p.display_name} for p in state.plugins.values()],
@@ -528,6 +621,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
         state.allowed_roots.add(folder.resolve())
+        state.allowed_write_roots.add(folder.resolve())
         items = []
         for a in assets:
             cover_previews: list[dict[str, Any]] = []
@@ -617,71 +711,169 @@ def create_app(config_path: str | None = None) -> FastAPI:
         bus.log(f"素材已上传到 inbox: {dest.name}")
         return {"saved": str(dest), "name": dest.name}
 
+    default_platforms = lambda: sorted({v.get("platform") for v in (state.cfg.get("accounts") or {}).values()})
+
+    def _prepare_platform_task(
+        item: EnqueueItem, platform: str, force: bool, dry_override: bool | None
+    ) -> tuple[str, PublishTask | None, str, list[str], bool]:
+        """返回 (status, task, reason, warnings, effective_dry_run)。status ∈ ok/skip/error。"""
+        plat_ov = (item.platform_overrides or {}).get(platform, {}) or {}
+        target_acc = plat_ov.get("account")
+        try:
+            acc_name, _ = resolve_account_for_platform(state.cfg, platform, target_acc or None)
+        except Exception as e:
+            return "error", None, str(e), [], False
+
+        extra_meta = dict(item.extra or {})
+        extra_meta.update({k: v for k, v in plat_ov.items() if k not in ("title", "tags", "account", "cover", "enabled")})
+        meta = {
+            "title": item.title,
+            "description": item.description,
+            "tags": item.tags,
+            **extra_meta,
+        }
+        asset = ScannedAsset(
+            video_path=Path(item.video_path),
+            stem=Path(item.video_path).stem,
+            cover_path=Path(item.cover_path) if item.cover_path else None,
+            meta=meta,
+        )
+        if plat_ov.get("enabled") is False:
+            return "skip", None, f"配置跳过平台 {platform}", [], False
+
+        item_dry = bool(item.dry_run)
+        built = build_task_for_platform(
+            asset, platform, acc_name, state.cfg, dry_run=item_dry, title_override=plat_ov.get("title")
+        )
+        if built.get("skip"):
+            return "skip", None, f"配置跳过平台 {platform}", [], False
+
+        if plat_ov.get("tags"):
+            merged_tags = list(built["tags"])
+            for t in plat_ov["tags"]:
+                if t not in merged_tags:
+                    merged_tags.append(t)
+            built["tags"] = merged_tags
+        for k, v in plat_ov.items():
+            if k not in ("title", "tags", "account", "enabled") and v not in (None, ""):
+                if k in ("cover_43", "cover_169", "cover_34") and v:
+                    cp = Path(str(v))
+                    v = str(cp.resolve() if cp.is_absolute() else (Path(item.video_path).parent / cp).resolve())
+                built["extra"][k] = v
+        if plat_ov.get("cover"):
+            cp = Path(str(plat_ov["cover"]))
+            built["cover_path"] = str(cp.resolve() if cp.is_absolute() else (Path(item.video_path).parent / cp).resolve())
+
+        task = PublishTask(**built)
+        warnings: list[str] = []
+        if not Path(task.video_path).is_file():
+            return "error", None, f"视频文件不存在: {task.video_path}", warnings, False
+        if not task.cover_path:
+            warnings.append("未配置封面，将使用平台自动截帧")
+        elif not Path(task.cover_path).is_file():
+            return "error", None, f"封面文件不存在: {task.cover_path}", warnings, False
+
+        plugin = state.plugins.get(platform)
+        problems = plugin.validate(task) if plugin else [f"未知插件 {platform}"]
+        if platform == "douyin" and len(task.title.strip()) > 30:
+            warnings.append(f"抖音标题当前 {len(task.title.strip())} 字，超过 30 字将自动截断")
+        if not task.account or acc_name not in (state.cfg.get("accounts") or {}):
+            pass
+        else:
+            login_state = state.account_logged_in.get(acc_name)
+            if login_state is False:
+                warnings.append(f"账号 {acc_name} 当前登录态失效/未登录，执行前请先扫码登录")
+
+        if problems:
+            return "error", None, "; ".join(problems), warnings, False
+        if not force and state.queue.has_active(task.platform, task.account, task.video_path):
+            return "skip", task, "已在队列中或已成功发布（入队去重）", warnings, False
+
+        effective_dry = dry_override if dry_override is not None else item_dry
+        return "ok", task, "", warnings, effective_dry
+
     @app.post("/api/enqueue")
     def enqueue_items(req: EnqueueRequest):
         max_attempts = int((state.cfg.get("queue") or {}).get("max_attempts", 2))
         created: list[int] = []
         skipped: list[str] = []
         rejected: list[str] = []
+        dry_override = state.worker_status()["opts"].get("dry_run_override")
 
         for item in req.items:
-            platforms = item.platforms or sorted({v.get("platform") for v in (state.cfg.get("accounts") or {}).values()})
-            meta = {
-                "title": item.title,
-                "description": item.description,
-                "tags": item.tags,
-                **(item.extra or {}),
-            }
-            asset = ScannedAsset(
-                video_path=Path(item.video_path),
-                stem=Path(item.video_path).stem,
-                cover_path=Path(item.cover_path) if item.cover_path else None,
-                meta=meta,
-            )
+            platforms = item.platforms if item.platforms is not None else default_platforms()
+            if not platforms:
+                rejected.append(f"{item.title}: 未勾选任何目标平台")
             for platform in platforms:
-                plat_ov = (item.platform_overrides or {}).get(platform, {}) or {}
-                target_acc = plat_ov.get("account")
-                try:
-                    acc_name, _ = resolve_account_for_platform(state.cfg, platform, target_acc or None)
-                except Exception as e:
-                    rejected.append(f"{item.title} [{platform}]: {e}")
-                    continue
-                built = build_task_for_platform(
-                    asset, platform, acc_name, state.cfg, dry_run=item.dry_run, title_override=plat_ov.get("title")
-                )
-                if built.get("skip"):
-                    continue
-                # 平台独立 tags / extra 覆盖合并
-                if "tags" in plat_ov and plat_ov["tags"]:
-                    merged_tags = list(built["tags"])
-                    for t in plat_ov["tags"]:
-                        if t not in merged_tags:
-                            merged_tags.append(t)
-                    built["tags"] = merged_tags
-                for k, v in plat_ov.items():
-                    if k not in ("title", "tags", "account"):
-                        if k in ("cover_43", "cover_169", "cover_34") and v:
-                            cp = Path(str(v))
-                            v = str(cp.resolve() if cp.is_absolute() else (Path(item.video_path).parent / cp).resolve())
-                        built["extra"][k] = v
-                if "cover" in plat_ov and plat_ov["cover"]:
-                    cp = Path(str(plat_ov["cover"]))
-                    built["cover_path"] = str(cp.resolve() if cp.is_absolute() else (Path(item.video_path).parent / cp).resolve())
-
-                task = PublishTask(**built)
-                plugin = state.plugins.get(platform)
-                problems = plugin.validate(task) if plugin else [f"未知插件 {platform}"]
-                if problems:
-                    rejected.append(f"{item.title} [{platform}]: {'; '.join(problems)}")
-                    continue
-                if not req.force and state.queue.has_active(task.platform, task.account, task.video_path):
-                    skipped.append(f"{item.title} [{platform}] 已在队列或已成功发布")
-                    continue
-                tid = state.queue.enqueue(task, max_attempts=max_attempts)
-                created.append(tid)
+                status, task, reason, _warns, _eff_dry = _prepare_platform_task(item, platform, req.force, dry_override)
+                if status == "ok" and task is not None:
+                    created.append(state.queue.enqueue(task, max_attempts=max_attempts))
+                elif status == "skip":
+                    skipped.append(f"{item.title} [{platform}] {reason}")
+                else:
+                    rejected.append(f"{item.title} [{platform}]: {reason}")
 
         bus.log(f"Web 入队完成：新增 {len(created)} 个，去重跳过 {len(skipped)} 个，校验拒绝 {len(rejected)} 个")
         return {"created": created, "skipped": skipped, "rejected": rejected}
+
+    @app.post("/api/precheck")
+    def precheck_items(req: PrecheckRequest):
+        dry_override = state.worker_status()["opts"].get("dry_run_override")
+        results = []
+        ok_count = skip_count = err_count = real_now = 0
+        for item in req.items:
+            platforms = item.platforms if item.platforms is not None else default_platforms()
+            for platform in platforms:
+                status, task, reason, warns, eff_dry = _prepare_platform_task(item, platform, req.force, dry_override)
+                if status == "ok":
+                    ok_count += 1
+                    if not eff_dry:
+                        real_now += 1
+                elif status == "skip":
+                    skip_count += 1
+                else:
+                    err_count += 1
+                results.append({
+                    "video_path": item.video_path,
+                    "platform": platform,
+                    "account": task.account if task else "",
+                    "title": task.title if task else item.title,
+                    "status": status,
+                    "reason": reason,
+                    "warnings": warns,
+                    "task_dry_run": bool(item.dry_run),
+                    "effective_dry_run": eff_dry,
+                    "worker_override": dry_override,
+                    "cover_path": task.cover_path if task else item.cover_path,
+                    "tags": task.tags if task else item.tags,
+                })
+        return {
+            "items": results,
+            "summary": {
+                "total": len(results), "ok": ok_count, "skip": skip_count,
+                "error": err_count, "real_publish_now": real_now, "worker_override": dry_override,
+            },
+        }
+
+    @app.post("/api/assets/save_yaml")
+    def save_yaml(req: SaveYamlRequest):
+        if not req.items:
+            raise HTTPException(status_code=400, detail="没有需要保存的素材")
+        backup_root = state.base_dir / "data" / "yaml_backups"
+        saved: list[dict[str, Any]] = []
+        errors: list[str] = []
+        for it in req.items:
+            vp = Path(it.video_path)
+            if not state.is_yaml_write_allowed(vp):
+                errors.append(f"{vp.name}: 路径不在已授权目录范围内（请先通过扫描目录加载后再保存）")
+                continue
+            try:
+                saved.append(save_asset_sidecar(vp, it.fields or {}, backup_root=backup_root))
+            except Exception as e:
+                errors.append(f"{vp.name}: {e}")
+        if saved:
+            bus.log(f"已写回 YAML 配置 {len(saved)} 个文件（原文件已自动备份到 data/yaml_backups/）")
+        return {"saved": saved, "errors": errors}
 
     @app.post("/api/worker/start")
     def worker_start(req: WorkerStartRequest):
@@ -696,6 +888,15 @@ def create_app(config_path: str | None = None) -> FastAPI:
     def worker_stop():
         return {"ok": state.stop_worker(), "worker": state.worker_status()}
 
+    @app.post("/api/worker/config")
+    def worker_config(req: WorkerConfigRequest):
+        opts = req.model_dump(exclude_unset=True)
+        if opts.get("browser_mode") not in (None, "dev", "online"):
+            raise HTTPException(status_code=400, detail="browser_mode 必须是 dev 或 online")
+        if opts.get("workers") is not None and not (1 <= int(opts["workers"]) <= 8):
+            raise HTTPException(status_code=400, detail="workers 并发数范围 1~8")
+        return state.update_worker_opts(opts)
+
     @app.post("/api/tasks/retry")
     def tasks_retry(req: IdsRequest):
         n = state.queue.retry(ids=req.ids or None, all_failed=req.all_failed)
@@ -707,6 +908,75 @@ def create_app(config_path: str | None = None) -> FastAPI:
         n = state.queue.cancel(req.ids)
         bus.log(f"手动取消：{n} 个 pending 任务已取消")
         return {"ok": True, "count": n}
+
+    @app.post("/api/tasks/update")
+    def tasks_update(req: TaskUpdateRequest):
+        row = state.queue.get(req.id)
+        if not row:
+            raise HTTPException(status_code=404, detail="任务不存在")
+        if row["status"] == "running":
+            raise HTTPException(status_code=400, detail="任务正在执行中，不能修改")
+
+        try:
+            parsed_extra = json.loads(row["extra"]) if isinstance(row.get("extra"), str) else row.get("extra")
+        except Exception:
+            parsed_extra = {}
+        extra = dict(parsed_extra) if isinstance(parsed_extra, dict) else {}
+        for k in (req.clear_extra_keys or []):
+            extra.pop(k, None)
+        for k, v in (req.extra_updates or {}).items():
+            if v is None or v == "":
+                extra.pop(k, None)
+            else:
+                extra[k] = v
+
+        fields: dict[str, Any] = {"extra": extra}
+        payload = req.model_dump(exclude_unset=True)
+        for k in ("title", "description", "tags"):
+            if k in payload and payload[k] is not None:
+                fields[k] = payload[k]
+        if "cover_path" in payload:
+            fields["cover_path"] = payload["cover_path"] or None
+        if "dry_run" in payload and payload["dry_run"] is not None:
+            fields["dry_run"] = bool(payload["dry_run"])
+
+        candidate = PublishTask(
+            platform=row["platform"],
+            video_path=row["video_path"],
+            account=row["account"],
+            title=str(fields.get("title", row["title"])),
+            description=str(fields.get("description", row["description"])),
+            tags=list(fields.get("tags", json.loads(row["tags"] or "[]"))),
+            cover_path=fields.get("cover_path", row["cover_path"]),
+            extra=extra,
+            dry_run=bool(fields.get("dry_run", row["dry_run"])),
+        )
+        if not candidate.title.strip():
+            raise HTTPException(status_code=400, detail="标题不能为空")
+        plugin = state.plugins.get(row["platform"])
+        problems = plugin.validate(candidate) if plugin else []
+        if problems:
+            raise HTTPException(status_code=400, detail="参数校验未通过：" + "; ".join(problems))
+
+        ok, msg = state.queue.update_task(req.id, fields, requeue=bool(req.requeue))
+        if not ok:
+            raise HTTPException(status_code=400, detail=msg)
+        bus.log(f"[任务 #{req.id}] {msg}")
+        updated = dict(state.queue.get(req.id) or {})
+        try:
+            updated["tags"] = json.loads(updated.get("tags") or "[]")
+            updated["extra"] = json.loads(updated.get("extra") or "{}")
+        except Exception:
+            pass
+        return {"ok": True, "message": msg, "task": updated}
+
+    @app.post("/api/tasks/delete")
+    def tasks_delete(req: TaskDeleteRequest):
+        if not req.ids:
+            raise HTTPException(status_code=400, detail="未指定要删除的任务 ID")
+        count, skipped = state.queue.delete_tasks(req.ids)
+        bus.log(f"已删除 {count} 条历史任务记录（未触碰任何本地素材文件）" + (f"，{len(skipped)} 条执行中任务已跳过" if skipped else ""))
+        return {"ok": True, "count": count, "skipped_running_ids": skipped}
 
     @app.post("/api/accounts/{account_name}/login")
     def account_login(account_name: str, timeout: int = 300):
