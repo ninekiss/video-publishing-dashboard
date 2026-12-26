@@ -52,7 +52,8 @@ class Worker:
         self.browser_mode = normalize_browser_mode(browser_mode or bcfg.get("mode", "dev"))
         self.dry_run_override = dry_run_override
         self.hold_seconds = hold_seconds
-        self.workers = max(1, workers)
+        self.workers = max(1, min(8, int(workers)))
+        self._opts_lock = threading.RLock()
         self.stop_event = stop_event or threading.Event()
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
@@ -64,6 +65,41 @@ class Worker:
     def stop(self) -> None:
         self.stop_event.set()
 
+    def snapshot_opts(self) -> dict[str, Any]:
+        with self._opts_lock:
+            return {
+                "workers": self.workers,
+                "browser_mode": self.browser_mode,
+                "dry_run_override": self.dry_run_override,
+                "hold_seconds": self.hold_seconds,
+            }
+
+    def update_options(self, opts: dict[str, Any]) -> dict[str, Any]:
+        """热更新运行参数，不重启 Worker。返回各项生效时机说明。"""
+        notes: dict[str, str] = {}
+        with self._opts_lock:
+            if "dry_run_override" in opts:
+                self.dry_run_override = opts["dry_run_override"]
+                if self.dry_run_override is True:
+                    notes["dry_run_override"] = "演练保护已立即生效：下一个领取的任务起强制只演练（正在执行的任务保持原样）"
+                elif self.dry_run_override is False:
+                    notes["dry_run_override"] = "强制正式已立即生效：下一个领取的任务起强制真发（正在执行的任务保持原样）"
+                else:
+                    notes["dry_run_override"] = "已切回跟随任务自身演练/正式设置：下一个领取的任务起生效"
+            if opts.get("browser_mode"):
+                self.browser_mode = normalize_browser_mode(opts["browser_mode"])
+                notes["browser_mode"] = f"窗口模式已改为 {self.browser_mode}：新打开的浏览器窗口生效（当前已打开的窗口不强制切换）"
+            if opts.get("workers") is not None:
+                self.workers = max(1, min(8, int(opts["workers"])))
+                notes["workers"] = f"并发数已在线调整为 {self.workers}：调大立即补领，调小则跑完手头任务后自动收缩"
+            if opts.get("hold_seconds") is not None:
+                self.hold_seconds = max(0.0, float(opts["hold_seconds"]))
+                notes["hold_seconds"] = "演练后窗口保留秒数将在下一个任务生效"
+        for msg in notes.values():
+            bus.log(f"[Worker 参数热更新] {msg}")
+        bus.publish("worker_state", {"running": True, "opts_updated": True})
+        return {"opts": self.snapshot_opts(), "notes": notes}
+
     def _account_lock(self, platform: str, account: str) -> threading.Lock:
         key = f"{platform}:{account}"
         with self._locks_guard:
@@ -73,18 +109,24 @@ class Worker:
 
     def run_once(self) -> int:
         done_count = 0
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+        # 线程池容量给足上限，实际同时在跑的任务数由 len(pending_futures) < self.workers 门控，
+        # 这样运行中调大/调小 self.workers 都能在线生效而无需重建线程池。
+        pool = ThreadPoolExecutor(max_workers=16)
+        try:
             pending_futures: set = set()
             while not self.stop_event.is_set():
-                while len(pending_futures) < self.workers and not self.stop_event.is_set():
+                target_workers = self.workers
+                while len(pending_futures) < target_workers and not self.stop_event.is_set():
                     row = self.queue.claim_next()
                     if not row:
                         break
                     pending_futures.add(pool.submit(self._safe_execute, row["id"]))
                 if not pending_futures:
                     break
-                finished, pending_futures = wait(pending_futures, return_when=FIRST_COMPLETED)
+                finished, pending_futures = wait(pending_futures, timeout=2.0, return_when=FIRST_COMPLETED)
                 done_count += len(finished)
+        finally:
+            pool.shutdown(wait=True)
         return done_count
 
     def run_forever(self, poll_interval: float = 5.0, stop_after_idle: bool = False) -> None:
@@ -144,8 +186,12 @@ class Worker:
             raise NonRetryableError(f"未找到平台插件: {row['platform']}，当前可用: {list(self.plugins)}")
 
         task = row_to_task(row)
-        if self.dry_run_override is not None:
-            task.dry_run = self.dry_run_override
+        with self._opts_lock:
+            dry_override = self.dry_run_override
+            hold_seconds = self.hold_seconds
+            browser_mode = self.browser_mode
+        if dry_override is not None:
+            task.dry_run = dry_override
         task_id = int(task.id or row["id"])
 
         last_shot_holder: dict[str, str] = {"path": ""}
@@ -165,7 +211,7 @@ class Worker:
         options = PublishOptions(
             headless=self.headless,
             dry_run=task.dry_run,
-            hold_seconds=self.hold_seconds,
+            hold_seconds=hold_seconds,
             screenshot_dir=self.screenshot_dir,
             progress_cb=on_progress,
         )
@@ -188,7 +234,7 @@ class Worker:
             try:
                 with persistent_context(
                     profile_dir, headless=options.headless, channel=self.channel,
-                    mode=self.browser_mode, cdp_port=cdp_port,
+                    mode=browser_mode, cdp_port=cdp_port,
                 ) as context:
                     page = context.pages[0] if context.pages else context.new_page()
                     target_id = ""
