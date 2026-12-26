@@ -1,0 +1,1142 @@
+{
+  "wiki_repo": {
+    "id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+    "name": "工作台",
+    "progress_status": "completed",
+    "wiki_present_status": "COMPLETED",
+    "recovery_checkpoint": "wiki_generation_completed",
+    "last_commit_id": "37ddc67cf3d07eec6ca7a3051b5ac4235bc9b2e1",
+    "last_commit_update": "2026-12-25T09:28:30Z",
+    "gmt_create": "2026-12-25T09:28:30Z",
+    "gmt_modified": "2026-12-25T09:28:30Z",
+    "extend_info": "{\"language\":\"zh\",\"active\":true,\"branch\":\"main\"}"
+  },
+  "wiki_catalogs": [
+    {
+      "id": "053d6625-e4a0-4892-bdbd-e6a5120a3b6f",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "WebState 与 Worker 生命周期管理",
+      "description": "webstate-and-lifecycle",
+      "prompt": "撰写「WebState 与 Worker 生命周期管理」章节。内容需包括：（1）`WebState.__init__`：依次执行 `load_config`、`resolve_extra_plugin_dirs` + `discover_plugins`、`TaskQueue(data/queue.db)`、解析 inbox 与 `data/snapshots`/`screenshots` 目录，构建 `allowed_roots={default_inbox.resolve(), (base_dir/data).resolve()}`；说明 worker_opts 默认值（`workers=cfg.queue.workers`(默认 1)、`headless=False`、`browser_mode=cfg.browser.mode`(默认 dev)）、`account_logged_in` / `_login_running` / `_check_running` 等账号状态集合的语义；（2）`is_media_allowed(target)`：通过 `target.resolve()` 后逐根比对 `allowed_roots.is_relative_to()`，若命中数据库 `tasks` 前 500 行中 `video_path`/`cover_path`/`screenshot` 字段或 `extra` 中的 `cover_43`/`cover_169`/`cover_34` 也放行，给出防御路径遍历与越界访问的设计要点；（3）Worker 线程池：`worker_status` 返回 `{running, opts}`；`start_worker(opts)` 中锁内防重入、合并 `dry_run_override`/`headless`/`browser_mode`（经 `normalize_browser_mode`），创建带 `stop_event` 的 `Worker`，以 daemon 线程启动 `run_target`，mode 为 `once` 时调用 `worker.run_once()` 否则 `worker.run_forever(poll_interval=5.0)`，结束时广播 `worker_state:{running:false}`；`stop_worker` 在运行时才调用 `worker.stop()`；（4）账号登录守护循环：`start_login_sync_loop` 启动两个子线程——`bus_listener` 订阅 `account_login` 事件并回写 `account_logged_in`/`account_login_checked_at`，`sync_loop` 每隔 `login_check_interval`(默认 30s) 调用 `check_accounts_async(manual=False)`，两者都受 `_login_sync_stop` 控制并可由 `stop_login_sync` 中断；（5）生命周期 `lifespan`：`start_login_sync_loop()` → `live_hub.start()` → yield → `stop_login_sync()` → `live_hub.stop()` → `stop_worker()` → `queue.close()`，强调异常下仍需关闭资源；（6）示例：如何在 `FastAPI` 之外手动构造 `WebState` 并调用 `start_worker({\"workers\":2,\"mode\":\"once\"})`。常见问题：重复启动被静默忽略而非抛错、未运行 `start_worker` 时 `/api/events` 无 tasks、端口 8000 被占导致 Uvicorn 退出。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/app.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "layer_level": 2,
+      "kk_dependent_files": [
+        "publisher/web/app.py"
+      ]
+    },
+    {
+      "id": "26e3ba6b-515e-4a97-a385-cd90dc2c699f",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "扫描流程与文件识别",
+      "description": "scanning-workflow-and-file-identification",
+      "prompt": "撰写「扫描流程与文件识别」子章节，聚焦 `scanner.py` 中 `scan_directory()` 与若干私有辅助函数。需要覆盖：（1）入口参数 `directory`、`recursive`、`cfg` 以及 `_base_dir` 的作用；目录不存在时抛出 `FileNotFoundError`。（2）视频主文件识别规则：通过 `.rglob('*')`（非递归时 `iterdir()`）枚举，仅保留后缀在 `VIDEO_EXTS = {.mp4,.mov,.m4v,.mkv,.avi,.flv,.webm,.ts}` 的文件，且跳过以 `.` 开头的隐藏文件，再按文件名排序得到稳定顺序。（3）同一目录内视频计数 `counts[v.parent]` 决定 `single_video_in_dir`（==1 时允许用 `meta.yaml` / `metadata.yaml` 作为侧车）。每个视频维护 `seen_in_folder[folder]` 递增序号 `n_in_folder`，用于后续标题 `{n}`/`{nn}` 替换。（4）封面自动识别链：先查 `<视频名>.jpg/.png/webp`；未命中则走 `_find_generic_covers()` 收集目录内所有图片，按 `GENERIC_COVER_ALIASES` 的 alias 顺序匹配 `cover`（thumb/thumbnail）、`cover_43`（cover_4x3/cover_4_3）、`cover_34`（cover_3x4/cover_3_4）、`cover_169`（cover_16x9/cover_16_9），返回 slot→Path 字典。（5）侧车配置文件匹配：`_find_sidecar()` 优先 `video.stem + ext`（yaml/yml/json），单视频目录追加 `meta`/`metadata`，返回首个存在的 Path。（6）公共配置逐级查找：`_common_for(d)` 使用 `COMMON_FILENAMES` 白名单（common.* / 公共配置.* / _common.* / default(s).*），并通过 `common_cache` 缓存结果，缓存项为 `(cf_path, merged_dict, warnings_list)`。（7）`_resolve_cover_refs()` 把 YAML 中的封面字符串相对路径解析为相对于「声明该 YAML 所在目录」的绝对路径，不存在则记 warning 并从 data 中移除 key；同时对 `platforms.<name>` 内的 dict 也做同样处理。（8）标题占位符替换：`_fill_placeholders()` 对 `title`/`description` 及 `platforms.*.title/description` 应用 `{dir}/{parent}/{stem}/{n}/{nn}` 模板；`_apply_title_templates()` 集中调用处。（9）缺失封面兜底逻辑：依次检查 `cover`、`cover_169`、`cover_43`、`cover_34`，全空则记 warning「未找到匹配封面（将依赖平台自动截帧）」；若平台层已有 cover 则不提示。（10）默认标题生成：当最终 meta 无 title 且 `_GENERIC_STEM_RE`（^(?:video|default|untitled)\\d*$）匹配 stem 时采用 `folder.name`，否则直接用 stem。（11）构造 `ScannedAsset` 并附带 `rel_dir`、`warnings`、`meta_sources`。请给出完整扫描链路流程图、关键函数的参数/返回值签名与典型示例输出，并说明「同名侧车 vs 公共配置 vs 通用文件名」三者的覆盖关系与常见踩坑（如公共配置因命名不在白名单被忽略、相对封面路径拼错导致被静默丢弃、单视频目录误放多个文件使 `meta.yaml` 失效）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/scanner.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "layer_level": 1,
+      "kk_dependent_files": [
+        "publisher/scanner.py"
+      ]
+    },
+    {
+      "id": "27a11142-9e9a-4367-848a-eca2fa49c144",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "项目概览与快速上手",
+      "description": "overview-section",
+      "prompt": "撰写「项目概览与快速上手」章节。内容需包含：（1）项目定位——本地视频 + 封面自动发布工作台，支持抖音（Douyin）与哔哩哔哩（Bilibili），提供 CLI 与内嵌 Web 控制台（实时预览、任务监控、实时操作画面、扫码登录、Worker 控制）；（2）技术栈总览：Python 3.10+、Playwright sync API、SQLite 任务队列、FastAPI + Uvicorn 内嵌 Web UI、原生 HTML/JS 单页前端；（3）运行环境要求（Windows / Git Bash / PowerShell，推荐 Chrome）；（4）最小可运行步骤：安装依赖后执行 `python -m publisher init` 初始化配置与目录，`python -m publisher web` 启动控制台（默认 http://127.0.0.1:8765），再放置素材并执行扫描/入队/run；（5）常用命令速查表（init / plugins / login / check / scan / run / status / web）；（6）重要注意事项：Windows 中文输出乱码处理、前端热更新（index.html 刷新即生效）、修改 Python 必须重启服务、Web 进程退出后 Worker 停止需重新 start。以入门路径为主，同时标注“仅需用”只需阅读本章节，“需接入新平台”请继续深入插件开发章节。术语统一使用仓库中的 vocabulary（inbox、公共配置、公共配置文件、任务、Worker、插件、账户等）。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md,pyproject.toml,publisher/__main__.py,publisher/cli.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "kk_dependent_files": [
+        "AGENTS.md",
+        "pyproject.toml",
+        "publisher/__main__.py",
+        "publisher/cli.py"
+      ]
+    },
+    {
+      "id": "41283beb-4e90-4739-9bb2-e913a992373e",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "5.1 任务队列与状态机",
+      "description": "queue-module-section",
+      "prompt": "撰写「任务队列与状态机」子章节，聚焦 `publisher/queue.py` 提供的持久化任务存储与 SQLite 表设计。内容需包括：（1）`tasks` 表 schema 完整字段说明（id、uri、platform、status、step、progress、created_at、next_run_at、...），重点解释 `step` 与 `progress` 作为增量迁移列的用途与写入时机；（2）所有公开接口的参数签名、行为语义与返回值：`enqueue(task)`、`claim_next()`、`update_progress(task_id, step, progress)`、`mark_success(task_id)`、`mark_failure(task_id, error)`、`retry(task_id)`、`list(limit, offset)`，并给出每个方法的实际调用示例（如 Worker 中如何取队首、成功/失败后如何更新状态）；（3）任务状态机全图：`pending → running → completed / retry(next_run_at) / failed / canceled`，以及 `hold_seconds` 中间态的含义与过渡路径，解释 `next_run_at` 在延迟重试中的角色；（4）重试机制：`queue.max_attempts` 与 `retry_delay_seconds` 如何配合，何时进入 `retry` 分支而非直接 `failed`；（5）`config.yaml` 中 `queue` 段（`max_attempts`、`retry_delay_seconds`、`db_path` 等）对队列行为的控制方式；（6）并发安全考量：SQLite 单文件锁对多进程/多线程访问的影响；（7）常见问题排查：任务卡在 `running`、`next_run_at` 未按时执行、重复入队导致的主键冲突、`progress` 不更新等及其定位方法。给出典型的入队到完成的流程图（入队 → claim → publish → success/fail → retry → completed/failed）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/queue.py,config.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "layer_level": 1,
+      "kk_dependent_files": [
+        "publisher/queue.py",
+        "config.yaml"
+      ]
+    },
+    {
+      "id": "57178ea8-8ee0-4021-8241-2b5c978d3173",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "插件协议（PlatformPlugin）",
+      "description": "plugin-protocol-section",
+      "prompt": "撰写「插件协议（PlatformPlugin）」子章节。说明 `PlatformPlugin` 是平台插件必须继承的抽象基类，其职责是让上传流程与具体平台解耦，把平台差异收敛在 `validate` 与 `publish` 两个方法中。逐一讲解属性字段：`name`（唯一键，对应任务表 `platform`）、`display_name`（控制台显示名）、`home_url`、`login_url`、`upload_url`、`required_login_cookies`（Cookie 名称元组，用于 `is_logged_in` 判定）。重点讲解三个抽象/默认方法：`validate(task)` 返回校验问题列表，空列表即通过；`is_logged_in(context, page)` 基于 Cookie 判定登录态的默认实现；`login(context, page, timeout_seconds)` 默认的扫码/登录等待循环实现，含窗口关闭检测与超时分支；以及核心模板方法 `publish(context, page, task, account_cfg, options) -> PublishResult`，说明每个参数含义：`account_cfg` 来自 `config.yaml` 的 accounts 分组，`options.dry_run` 为 True 时必须在点击最终发布按钮前返回 `PublishResult(success=True, ..., data={\"dry_run\": True})`。给出最小可运行代码片段，并说明返回值字段 `success/message/url/data` 如何被 worker 消费。补充常见问题：未覆盖抽象方法报 NotImplementedError、`name` 重复导致后续插件被跳过、`required_login_cookies` 写错导致始终判定为未登录等。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/plugins.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "kk_dependent_files": [
+        "publisher/plugins.py"
+      ]
+    },
+    {
+      "id": "aa1cad6a-dfd4-4f6c-801d-c59246a096bf",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "进程内事件总线（EventBus）",
+      "description": "eventbus-core",
+      "prompt": "撰写「进程内事件总线（EventBus）」章节。内容需包括：（1）`EventBus` 类设计：线程锁 `_lock`、订阅者集合 `_subscribers`、序列号 `_seq`、`log_history`（`deque(maxlen=history_size)`）；构造参数 `history_size` 默认 500；（2）`publish(event_type, data)` 语义：原子递增 seq、拼装 `{seq, type, ts, data}`、`type == 'log'` 时追加历史、`queue.Full` 时剔除死亡订阅者，返回 `dict[str, Any]`；（3）`log(message, task_id=None, level='info')` 便捷方法，等价调用 `publish('log', {...})`；（4）`subscribe()` 上下文管理器：创建 `Queue(maxsize=500)` 并注册/注销，`finally` 中安全移除；（5）全局单例 `bus = EventBus()` 及导出方式（`from publisher.events import bus`）；（6）系统内使用位置：Worker 在任务步骤变更、登录态变化、Worker 启停时 `bus.publish('tasks_changed' / 'log' / 'worker_state' / 'live_stream' / 'account_login')`；Web `WebState` 通过 `bus.subscribe()` 在后台线程接收事件并写回 `account_logged_in` 共享状态；（7）典型代码片段展示生产者/消费者配对、错误处理与资源释放；（8）常见问题：队列满导致订阅被丢弃、`subscribe()` 未进入 `with` 导致泄漏、跨线程读取 `log_history` 的线程安全边界。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/events.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "layer_level": 1,
+      "kk_dependent_files": [
+        "publisher/events.py"
+      ]
+    },
+    {
+      "id": "4bb41628-de9c-4912-a5e8-96a3ef8bf4ec",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "插件发现机制与注册方式",
+      "description": "plugin-discovery-section",
+      "prompt": "撰写「插件发现机制与注册方式」子章节。讲解三级发现链路及调用顺序：第一级扫描内置 `plugins/<name>/plugin.py`；第二级解析 `config.yaml.plugin_dirs`（经 `resolve_extra_plugin_dirs` 将相对路径相对于 `_base_dir` 展开）与 CLI `--plugin-dirs` 追加的外部目录；第三级读取 pip entry_points（group=`video_publisher.platforms`）。逐一说明各级规则：外置目录跳过文件名以 `_` 开头的文件、模块名以 `_ext_plugin_{stem}_{hash}` 注入 `sys.modules`；entry_points 值可以是类或实例对象；所有层级都经 `_plugin_from_module` 按 `PLUGIN` / `plugin` 属性或 `Plugin` 类（实例化）或任意 `PlatformPlugin` 子类（带非空 `name`）的顺序尝试提取。强调异常隔离：任一插件加载失败仅打印错误，不中断其他插件发现。提供三种注册方式的完整示例：内置包、`config.yaml` 的 `plugin_dirs: [custom_plugins]`、`pyproject.toml` 中 `[tool.poetry.plugins.video_publisher.platforms]` 段。说明 `discover_plugins()` 的返回值 `dict[str, PlatformPlugin]` 如何使用，以及新增平台需要改动的最少文件。补充常见问题：外置目录路径写错、第三方包的 `name` 冲突导致后者不生效、`__pycache__` 导致模块缓存等问题。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/plugins.py,pyproject.toml,config.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "order": 1,
+      "kk_dependent_files": [
+        "publisher/plugins.py",
+        "pyproject.toml",
+        "config.yaml"
+      ]
+    },
+    {
+      "id": "63a6edad-1f08-421a-bcf5-7cdb553ad213",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "5.2 Worker 调度与登录态检测",
+      "description": "worker-section",
+      "prompt": "撰写「Worker 调度与登录态检测」子章节，聚焦 `publisher/worker.py` 的调度循环与运行时编排逻辑。内容需包括：（1）Worker 主循环结构：轮询队列 → claim_next → 构造 Browser persistent_context → 匹配平台插件 → 调用 publish() → 根据结果 mark_success/mark_failure → 触发事件广播的完整链路，并标注每一步对应的源码位置；（2）线程池模型：工作线程数量、生命周期管理与停止事件（stop event）的退出条件，如何通过外部信号优雅终止；（3）浏览器锁：同一时刻只允许一个任务持有浏览器实例的原因、实现方式及对并发度的限制；（4）登录态检测与账号切换：`is_logged_in` / `login` 的执行时机、Cookie 档案路径解析（`data/profiles/<platform>/<account>`）、多账号下的登录切换策略；（5）CDP 实时流事件广播：在 `publish()` 前后如何通过 `bus.publish('live_stream', ...)` 把 screencast 通道交给 Web 端；（6）配置项影响：`config.yaml` 中 `queue.workers`、`scan_interval_seconds`、`browser.mode`（dev 最大化 / online 最小化）如何改变调度与窗口行为；（7）测试安全红线重申：严禁批量删除他人任务、只能按自己创建的任务 ID 精确删除、不能干扰用户鼠标与焦点，以及在调试时优先使用 `--dry-run` 的原因；（8）故障排查：Worker 不启动、任务一直 pending、浏览器卡死、登录态丢失后的恢复流程。结合 queue 章节给出端到端的时序说明。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/worker.py,publisher/browser.py,publisher/events.py,config.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "layer_level": 1,
+      "order": 1,
+      "kk_dependent_files": [
+        "publisher/worker.py",
+        "publisher/browser.py",
+        "publisher/events.py",
+        "config.yaml"
+      ]
+    },
+    {
+      "id": "e0360e78-fa93-4bc2-9223-0588059176df",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "业务路由参考（scan/upload/enqueue/worker/task/account）",
+      "description": "business-routes-reference",
+      "prompt": "撰写「业务路由参考（scan/upload/enqueue/worker/task/account）」章节，按 HTTP 接口维度逐一 documenting（请求方法、URL、查询参数、请求体 Pydantic 模型字段与类型、响应 JSON 结构、错误码）。需覆盖：\n- `GET /`：返回 `STATIC_DIR/static/index.html`（`FileResponse`）。\n- `GET /api/state?limit=80`：响应体含 `counts`（`queue.counts()`）、`tasks`（`queue.list(limit)`）、`worker`（`worker_status`）、`accounts`（名称/平台/logged_in/logging_in/checking/checked_at）、`plugins`（name/display_name）、`inbox_dir`、`scan_recursive`、`default_platforms`、`live_streams`（`live_hub.status()`）。\n- `GET /api/scan?dir=&recursive=`：返回 `dir` 与 `items[]`；每个 item 含 `video_path`、`video_name`、`display_name`、`rel_dir`、`meta_sources`、`stem`、`cover_path`/`cover_name`、`title`/`description`/`tags`/`meta`/`warnings`、`video_url`/`cover_url`；重点展开 `cover_previews` 数组构造逻辑——先追加默认封面，再对已发现插件逐个调用 `build_task_for_platform(..., dry_run=True)` 展开 16:9/4:3 双封面，抖音特判 `douyin · 4:3` / `douyin · 3:4`，并用 `_url_quote` 编码 URL；扫描成功后把 `folder.resolve()` 写入 `allowed_roots`。\n- `POST /api/upload`（multipart 表单 `filename` 字段 + body）：正则 `\\.(mp4|mov|m4v|mkv|avi|flv|webm|ts|jpg|jpeg|png|webp|yaml|yml|json)$` 校验后缀，重名自动加序号，逐 chunk 异步写入，返回 `{saved, name}` 并通过 `bus.log` 记日志。\n- `POST /api/enqueue`：请求体 `EnqueueRequest{items[], force}`；`EnqueueItem` 字段 `video_path/cover_path/title/description/tags/extra/platforms/dry_run/platform_overrides`；逐项构建 `ScannedAsset` → `build_task_for_platform`，合并平台独立 `platform_overrides.tags` 与 `cover_43/cover_169/cover_34/cover`（相对路径拼接视频父目录后 resolve），执行 `plugin.validate(task)`，未传 `force` 时用 `queue.has_active(platform, account, video_path)` 去重，返回 `{created:[tid], skipped:[msg], rejected:[msg]}`。\n- `POST /api/worker/start`：`WorkerStartRequest{mode/workers/headless/browser_mode/dry_run_override/hold_seconds}`；`mode` 非法返回 400，已在运行返回 409，成功返回 `{ok:true, worker: worker_status()}`。\n- `POST /api/worker/stop`、`POST /api/tasks/retry`（`IdsRequest{ids/all_failed}`）、`POST /api/tasks/cancel`（`IdsRequest{ids}`）。\n- `POST /api/accounts/{account_name}/login?timeout=`：调 `state.start_login`，失败 400 附 detail（不存在/已被 Worker 占用/正在登录或检测/缺失平台插件等）；`POST /api/accounts/check` 调 `check_accounts_async(manual=True)`，返回 `{ok,message}`。\n- `GET /api/media?path=&Range=`：先用 `is_media_allowed` 校验，支持 `Range: bytes=start-end` 分片，起始为空取末尾 N 字节；范围非法返回 416（`Content-Range: bytes */size`），正常返回 206（`Content-Range` + `Content-Length`）或 200；MIME 使用内置 `MIME_OVERRIDES` 覆盖，否则 `mimetypes.guess_type`；读取采用 64KB 分块迭代。\n同时给出 curl 示例、响应体字段中文释义与前端对接建议，并汇总全部错误码（200/206/400/403/409/416）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/app.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "layer_level": 2,
+      "order": 1,
+      "kk_dependent_files": [
+        "publisher/web/app.py"
+      ]
+    },
+    {
+      "id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "FastAPI Web 控制台路由与 SSE 推送",
+      "description": "web-console-routes",
+      "prompt": "撰写「FastAPI Web 控制台路由与 SSE 推送」章节。内容需包括：（1）`WebState` 状态对象：加载配置、发现插件、初始化 `TaskQueue`、`allowed_roots` 白名单、Worker 线程池、`LiveStreamHub`、登录态守护循环（`start_login_sync_loop` / `check_accounts_async` / `start_login` / `_set_account_status`）；（2）生命周期 `lifespan`：`start_login_sync_loop` → `live_hub.start()` → yield → 停止；（3）静态资源：`GET /` 返回 `index.html`，`app.mount('/static', ...)`；（4）路由清单与契约（HTTP 方法、URL、请求体、响应体、错误码）：\n- `GET /api/state?limit=80` 返回 `counts/tasks/accounts/plugins/inbox_dir/scan_recursive/default_platforms/live_streams`；\n- `GET /api/scan?dir=&recursive=` 返回扫描结果及每素材 `cover_previews`（按平台展开 16:9/4:3 封面预览 URL），成功加入 `allowed_roots`；\n- `POST /api/upload` 文件上传至 inbox，正则校验后缀，重名自动加序号，成功后 `bus.log`；\n- `POST /api/enqueue`（`EnqueueRequest: items[], force`）→ 逐项 `build_task_for_platform` + `plugin.validate` + `queue.enqueue`，返回 `created/skipped/rejected`；\n- `POST /api/worker/start`（`WorkerStartRequest: mode/workers/headless/browser_mode/dry_run_override/hold_seconds`）→ `state.start_worker`，mode 非法 400，已运行 409；\n- `POST /api/worker/stop`、`POST /api/tasks/retry`、`POST /api/tasks/cancel`（`IdsRequest.ids/all_failed`）；\n- `POST /api/accounts/{account_name}/login?timeout=`、`POST /api/accounts/check`；\n- `GET /api/media?path=&Range=` 支持 Range 分片（206）、路径白名单校验、MIME 覆盖，用于视频/封面播放；\n- `GET /api/live/status`、`GET /api/live/mjpg/{task_id}?q_preset=&q=` 返回 MJPEG `multipart/x-mixed-replace; boundary=liveframe`（带 no-cache/close/X-Accel-Buffering=no）；\n- `GET /api/events` SSE：首帧 `hello` 携带最近 200 条日志，后续逐条 `data:`，超时 15s 发 `heartbeat`；\n（5）SSE 实现要点：`StreamingResponse`、`text/event-stream`、`Connection: keep-alive`、`X-Accel-Buffering: no`、心跳机制；（6）MJPEG 实现要点：`LiveStreamHub.subscribe(task_id, quality)` 返回 `(q, stream) → iter_range`、`--liveframe` 分界符、空帧退化为 `st.latest`；（7）Web vs Python 热更新差异：修改 `index.html` 刷新即生效，修改 Python 需重启服务；（8）前端对接指南：JS 侧用 `EventSource('/api/events')` 订阅、按 `events` 中的 `tasks`/`accounts` 刷新 UI、按需拉取 `/api/live/mjpg/{id}`；（9）故障排查：SSE 断开重连策略、Worker 未启动时无事件、端口 8000 占用、`/api/scan` 路径越界 403、`/api/upload` 类型拒绝。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/app.py,publisher/web/live_stream.py,publisher/web/__main__.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "layer_level": 1,
+      "order": 1,
+      "kk_dependent_files": [
+        "publisher/web/app.py",
+        "publisher/web/live_stream.py",
+        "publisher/web/__main__.py"
+      ]
+    },
+    {
+      "id": "f8587f87-d96c-4f0a-b60e-6b68880f86bb",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "目录结构与模块职责",
+      "description": "directory-structure-section",
+      "prompt": "撰写「目录结构与模块职责」章节。给出完整目录树（publisher/ 各文件、plugins/ 下 douyin/bilibili/_common、custom_plugins/_template.py、config.yaml、inbox/、data/），说明每个顶层文件的职责与调用关系：`__main__.py` → `cli.main()`；`scanner.py` → `config`/`plugins` → models；`worker.py` → `browser`/`queue`/`plugins`/`events`；`web/app.py` → `queue`/`events`/`live_stream`。说明数据目录约定：`data/profiles/<platform>/<account>`（浏览器 Cookie 档案）、`data/queue.db`（SQLite 任务队列）、`inbox/`（用户素材，被 .gitignore 忽略）。明确 `.gitignore` 白名单策略：`/inbox/*` 整体忽略，仅精确放行指定示例文件；`/data/` 绝对不入库。说明哪些是用户私有数据（inbox、data），哪些可进入版本库。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md,.gitignore,config.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 1,
+      "kk_dependent_files": [
+        "AGENTS.md",
+        ".gitignore",
+        "config.yaml"
+      ]
+    },
+    {
+      "id": "fba1902f-cb74-41e0-969a-8c81d693b70e",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "四级配置继承与深合并规则",
+      "description": "config-inheritance-and-deep-merge",
+      "prompt": "撰写「四级配置继承与深合并规则」子章节，系统性说明本项目的配置分层模型。需要覆盖：（1）四层优先级及注入时机：① 全局 `defaults`（来自 `config.yaml` 或传入 `cfg.defaults`，通过 `_resolve_cover_refs(... base_dir ...)` 统一解析相对路径）→ ② 上级公共配置（`_dir_chain(directory, folder)` 从根到当前目录的每层 `common*`）→ ③ 本级公共配置（同级的 `common*`）→ ④ 视频专属侧车（`<视频同名>.yaml`，单视频目录还接受 `meta.yaml`/`metadata.yaml`）；同时强调同级公共配置内部自身目录排在更早层级（见 `_dir_chain` 从 root 开始累加），因此更深层的配置优先覆盖浅层。（2）`_merge_layer(base, over)` 的深合并语义：`tags` 列表追加去重（`item not in merged` 后追加）；嵌套 dict 递归 `_merge_layer`；封面 key（`COVER_KEYS=cover/cover_43/cover_169/cover_34`）遇到 `None` 或空串 `\"\"` 时 `base.pop(k, None)` 清空上层值；其余字段 `copy.deepcopy(v)` 直接覆盖。（3）封面键的特殊语义：写 `null` 或 `\"\"` 可**清除上层继承的封面**，而不是设为空；这对「上层系列统一封面、个别视频单独覆盖」的场景至关重要。（4）`_resolve_cover_refs()` 的跨层行为：相对路径总是解析到「声明它的 yaml 所在目录」，因此公共配置与视频侧车中的相对路径语义一致、可跨层引用任意位置图片，失败只留 warning 不走断言。（5）结合 `inbox/公共配置示例.yaml` 逐行解读其注释给出的优先级公式、`tags` 追加语义、`null` 清空语义、title 占位符说明以及纯图片（不配 yaml）自动识别用法。（6）`build_task_for_platform()` 中除 `title/description/tags/account` 之外的字段如何沉淀进 `extra`，以及 `platforms.<name>.enabled: false` 返回 `{\"skip\": True}` 跳过发布的行为。（7）给出一个四层层叠的具体数据示例（全局 defaults → 系列公共配置 → 视频侧车）演示 tags 去重、字段覆盖、封面清空、平台层 cover 覆盖主 cover 的全过程，并附终端 warning 输出片段以便排查。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/scanner.py,inbox/公共配置示例.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "layer_level": 1,
+      "order": 1,
+      "kk_dependent_files": [
+        "publisher/scanner.py",
+        "inbox/公共配置示例.yaml"
+      ]
+    },
+    {
+      "id": "59503711-2d93-4554-b465-fe7833c2e33a",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "通用辅助函数（plugins/_common）",
+      "description": "plugin-common-helpers-section",
+      "prompt": "撰写「通用辅助函数（plugins/_common）」子章节。逐个讲解 `plugins/_common.py` 暴露的工具函数及其使用约定，所有函数均面向 Playwright 选择器集合而非单一选择器，以便平台页面结构变化时做降级兼容。说明：`visible_first(scope, selectors)` 按顺序查找第一个可见元素；`click_first(scope, selectors, timeout)` 点击首个可见项；`fill_first(scope, selectors, value)` 先清后填；`set_file_first(scope, selectors, path)` 直接对 input 控件调用 `set_input_files` 注入文件，**禁止再点击上传按钮弹出原生对话框**；`wait_and_set_file(page, selectors, path, timeout_ms)` 轮询当前页与全部 `page.frames` 中的上传控件，处理异步挂载场景；`save_shot(page, directory, tag)` 保存截图到 `data/screenshots/{tag}_{ts}.png`；`report_progress(page, options, step, progress, tag, take_screenshot)` 写入步骤截图并通过 `options.progress_cb(step, progress, shot)` 回调 Worker，从而驱动 SSE 事件与 Web 预览画面。为每个函数提供真实调用示例，并对比 `set_file_first` 与 `wait_and_set_file` 的使用场景区别。补充注意事项：选择器失效时的静默失败策略、截图书目录需保证存在、`progress_cb` 缺失时被安全忽略。",
+      "progress_status": "completed",
+      "dependent_files": "plugins/_common.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "order": 2,
+      "kk_dependent_files": [
+        "plugins/_common.py"
+      ]
+    },
+    {
+      "id": "8906587e-daa8-4ae1-b288-92d4b19f5d8c",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "SSE 与 MJPEG 实时流接口",
+      "description": "sse-mjpeg-streaming",
+      "prompt": "撰写「SSE 与 MJPEG 实时流接口」章节，深入剖析两条基于 FastAPI `StreamingResponse` 的流式协议实现。\n\n一、SSE（`GET /api/events`）\n- 连接头要求：`Cache-Control: no-cache`、`Connection: keep-alive`、`X-Accel-Buffering: no`。\n- 帧格式：首帧为 `data: {\"type\":\"hello\",\"data\":{\"logs\": [...]}}`（最近 200 条 `bus.log_history`），后续每收到一条总线消息输出 `data: <JSON>`；`pyqueue.Empty` 时输出心跳 `: heartbeat`，超时固定 15s。\n- 后端实现：`bus.subscribe()` 返回 thread-safe queue，`stream()` 作为生成器 yield 文本段；前端用 `new EventSource('/api/events')` 订阅。\n- 断线重连策略：浏览器会在 SSE 断开后自动重连，但 `log_history` 仅在首次 hello 发送，重连不会补齐历史，前端需自行维护已渲染列表；Nginx/反向代理需透传 `keep-alive` 并设置长超时。\n\n二、MJPEG（`GET /api/live/mjpg/{task_id}?q_preset=&q=`）\n- 查询参数：`q_preset` 优先于 `q`，均传入 `LiveStreamHub.subscribe(task_id, quality)`；当队列有旧帧则降级为 `st.latest`。\n- 分界符与帧头：`header(mime)` 输出 `--liveframe\\r\\nContent-Type: {mime}\\r\\nCache-Control: no-cache\\r\\n\\r\\n`。\n- 消费循环：`sub_q.get(timeout=2.5)` 超时即退化为 `st.latest`；若 `st.latest` 为 None 且 `st.is_running()` 仍为真则继续 wait，否则 `break` 结束连接。\n- 响应头：`media_type=\"multipart/x-mixed-replace; boundary=liveframe\"`、`Cache-Control: no-cache, no-store, must-revalidate`、`Pragma: no-cache`、`Connection: close`、`X-Accel-Buffering: no`。\n- `LiveStreamHub.subscribe` 契约：返回 `(queue_or_None, stream_state)`；`unsubscribe` 用于 finally 中清理。\n\n三、对比与选型建议：SSE 适用于任务状态变更与日志推送，MJPEG 适用于浏览器自动化阶段的屏幕录制投屏；MJPEG 必须配合 `connection: close` 避免浏览器缓存，SSE 可长时间保持长连接。\n\n四、故障排查：SSE 长期空闲被代理切断、MJPEG 黑屏或只有首帧、同一 task_id 多客户端互相抢占队列、`LiveStreamHub` 未 `start()` 导致 subscribe 直接返回空、Python 代码修改后需重启 Uvicorn（静态 HTML 刷新即生效）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/app.py,publisher/web/live_stream.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "layer_level": 2,
+      "order": 2,
+      "kk_dependent_files": [
+        "publisher/web/app.py",
+        "publisher/web/live_stream.py"
+      ]
+    },
+    {
+      "id": "c1de8ea1-ba96-4261-ac40-758267e8e8dc",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "配置参考（config.yaml 与公共配置）",
+      "description": "configuration-reference-section",
+      "prompt": "撰写「配置参考」章节，完整覆盖四级配置继承体系与所有配置键。内容需包括：（1）config.yaml 顶层字段逐个说明：`inbox_dir`、`scan_recursive`、`plugin_dirs`、`browser.channel/headless/mode`、`queue.max_attempts/retry_delay_seconds/workers/login_check_interval`、`accounts.<name>.platform`、`defaults.platforms.<platform>.*`，逐项给出类型、默认值、作用与示例；（2）`defaults` 下 `platforms.douyin.declaration` 与 `platforms.bilibili.copyright/source/declaration/category/tags` 的可选取值语义；（3）账号分组与 profile 档案路径解析规则（`accounts.<name>.platform` → `data/profiles/<platform>/<account>`），以及 `_base_dir` 相对路径解析上下文；（4）`load_config()` 的深合并算法：普通字段就近覆盖、`tags` 追加去重、`cover`/`cover_43`/`cover_169`/`cover_34` 设为 `null` 或 `\"\"` 清除上级值；（5）公共配置文件名白名单 `COMMON_FILENAMES`（`common.yaml/.yml/.json`、`公共配置.yaml/.yml/.json`、`_common.yaml/.yml`、`default.yaml`、`defaults.yaml`），并说明像 `文案配置示例.yaml`、`public-config.yaml` 这类名字不会被当作公共配置，新增时需显式加入常量；（6）`.yml` / `.json` 别名兼容说明。附完整示例片段与常见错误排查。",
+      "progress_status": "completed",
+      "dependent_files": "config.yaml,publisher/config.py,inbox/公共配置示例.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 2,
+      "kk_dependent_files": [
+        "config.yaml",
+        "publisher/config.py",
+        "inbox/公共配置示例.yaml"
+      ]
+    },
+    {
+      "id": "f66aad6a-c9c8-4450-aaa6-3bcc084dec2f",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "数据模型（ScannedAsset / PublishTask 等）",
+      "description": "data-models-scannedasset-and-publishtask",
+      "prompt": "撰写「数据模型（ScannedAsset / PublishTask 等）」子章节，对照 `models.py` 与 `scanner.py` 的数据契约展开。需要覆盖：（1）`ScannedAsset` dataclass：字段 `video_path: Path`、`stem: str`、`cover_path: Path | None`、`meta: dict[str, Any]`、`warnings: list[str]`、`meta_sources: list[str]`、`rel_dir: str`；说明各字段在扫描阶段由谁填充、在 `build_task_for_platform()` 中如何消费（如 `asset.meta` → 平铺字段，`platforms.*` → `plat_meta`，`extra` 过滤 `known_top=('cover','platforms','enabled')` 后再剔除 title/description/tags）。（2）`PublishTask` dataclass：字段 `platform`、`video_path`、`title`、`account`（默认空串）、`cover_path`（可选）、`description`（默认空串）、`tags`（list，default_factory=list）、`extra`（dict，承载平台覆盖项）、`dry_run`、`id`（插入后回填）；重点讲解 `normalized_tags()` 的清洗逻辑——`strip().lstrip('#').strip()` 并去重，用于对接可能含首字符 `#` 的标签写法。（3）`PublishResult` dataclass：`success: bool`、`message`、`url`、`screenshot`、`data`，说明它是插件 `publish()` 的返回值契约，也是 worker 写入 SQLite 的序列化对象。（4）`PublishOptions` dataclass：`headless`、`dry_run`、`hold_seconds`（中间态等待秒数，对应任务队列 `hold_seconds` 列）、`timeout_ms`、`upload_timeout_ms`、`screenshot_dir`、`progress_cb(step, progress|None, screenshot_path|None)` 回调签名；说明它如何被 CLI 透传到 `PublishOptions` 并经事件总线下发给 worker。（5）列出三类对象之间的流转关系图：`ScannedAsset` → （经 `build_task_for_platform` 转为 dict）→ 队列序列化 → `PublishTask` → 插件执行 → `PublishResult`，标注每个环节的字段映射与类型变换点。（6）给出各 dataclass 的最小可用实例（dataclass(…) 构造代码），以及 `PublishTask.normalized_tags()` 的典型输入输出（含 `#标签` 写法）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/models.py,publisher/scanner.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "layer_level": 1,
+      "order": 2,
+      "kk_dependent_files": [
+        "publisher/models.py",
+        "publisher/scanner.py"
+      ]
+    },
+    {
+      "id": "00b1a5e5-222b-4488-9594-f1a681d7696e",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "抖音插件详解",
+      "description": "douyin-plugin-section",
+      "prompt": "撰写「抖音插件详解」子章节。基于 `plugins/douyin/plugin.py` 解析 DouyinPlugin 的实现，说明其与平台协议的契合点：`name`、`upload_url`、`required_login_cookies` 的设置方式，以及 `validate` 对标题/封面必填的检查。详细拆解 `publish` 中抖音发布流程的每一步：导航至创作者平台上传页、填写标题与标签、上传视频、处理横版封面与竖版封面的双封面逻辑、根据 `declaration` 字段归一化自主声明文案、以及 `copyright` 字段的填写位置。强调该插件如何使用 `set_file_first` / `wait_and_set_file` 注入视频与两张封面图，以及如何从 `options.tags`、`options.source`、`options.category`、`options.account` 取配置。说明进度上报节奏与 dry-run 分支，最后给出 `config.yaml` 中账号分组的对应写法。列出典型失败场景（如首页布局变更、上传 input 在 iframe 中）及其排查思路。",
+      "progress_status": "completed",
+      "dependent_files": "plugins/douyin/plugin.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "order": 3,
+      "kk_dependent_files": [
+        "plugins/douyin/plugin.py"
+      ]
+    },
+    {
+      "id": "1098c3f2-4fd2-442d-a2dd-05f72da7e9a9",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "CLI 命令参考",
+      "description": "cli-reference-section",
+      "prompt": "撰写「CLI 命令参考」章节。逐命令说明：入口 `python -m publisher <sub>` 由 `__main__.py` 转发至 `cli.main()`；子命令包括 `init`（初始化配置与目录）、`plugins`（查看已发现插件列表）、`login`（含 `--all` 打开有头浏览器扫码登录，档案存于 data/profiles/）、`check`（检查账号 Cookie 登录态）、`scan`（扫描 inbox 素材，`--no-recursive` 关闭递归，`--enqueue` 写入队列）、`run`（`--dry-run` 仅填表单不点发布）、`status`（查看队列状态）。对每个命令列出参数、典型用法、输出说明与返回值含义；补充 `--port` 等通用参数。说明 dry_run 模式下的行为差异与安全意义。给出从「放置素材 → scan --enqueue → web 观察 → run」的连贯示例。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/__main__.py,publisher/cli.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 3,
+      "kk_dependent_files": [
+        "publisher/__main__.py",
+        "publisher/cli.py"
+      ]
+    },
+    {
+      "id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "素材扫描与配置继承",
+      "description": "scanning-and-configuration-inheritance-section",
+      "prompt": "撰写「素材扫描与配置继承」章节。详细说明 `scanner.py` 的核心流程与模型：（1）递归扫描 `inbox_dir`，识别视频主文件（mp4/mov/m4v/mkv/avi/flv/webm/ts）；（2）同名侧车配置文件匹配（`<视频同名>.yaml` / `.yml` / `.json`；单视频目录额外兼容 `meta.yaml` / `metadata.yaml`）及公共配置逐级查找；（3）四级继承优先级（全局 defaults → 上级公共配置 → 本级公共配置 → 视频专属配置）与深合并规则；（4）标题占位符 `{dir}` / `{parent}` / `{stem}` / `{n}` / `{nn}` 的替换实现与边界情况；（5）通用文件名自动识别规则：主封面（`cover.*`、`thumb.*`、`thumbnail.*`）、4:3 横封面（`cover_43` / `cover_4x3` / `cover_4_3`）、抖音 3:4 竖封面（`cover_34` / `cover_3x4` / `cover_3_4`）、B站 16:9 封面（`cover_169` / `cover_16x9` / `cover_16_9`）、通用视频名 `video.mp4` 及其数字后缀；（6）封面路径按 YAML 所在目录解析为绝对路径，不存在时丢弃并记录 warning；（7）`ScannedAsset` 与 `PublishTask`、`PublishOptions`、`PublishResult` 三个 dataclass 的字段定义与流转关系；（8）`platform_overrides` 中除 `title/tags/account` 外写入 `extra`、封面覆盖 `cover_path` 的入队逻辑；（9）`PublishTask.extra` 携带平台覆盖项、`platforms.<name>.enabled: false` 跳过平台的行为；（10）常见问题：标题含 `{}` 不报错、公共配置文件名不在白名单、封面相对路径解析失败。附带 sample_5s.yaml 与公共配置示例的解读。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/scanner.py,publisher/models.py,inbox/2026-12-25/sample_5s.yaml,inbox/公共配置示例.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 4,
+      "kk_dependent_files": [
+        "publisher/scanner.py",
+        "publisher/models.py",
+        "inbox/2026-12-25/sample_5s.yaml",
+        "inbox/公共配置示例.yaml"
+      ]
+    },
+    {
+      "id": "a8ca72bd-9366-4783-beb7-acd2da342e21",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "B 站插件详解",
+      "description": "bilibili-plugin-section",
+      "prompt": "撰写「B 站插件详解」子章节。基于 `plugins/bilibili/plugin.py` 解析 BilibiliPlugin 的实现，重点说明 B 站的差异化规则：版权信息（`copyright`）、分区（`category`）、标签（`tags`）、以及同时上传 16:9 横版与 4:3 竖版两张封面（对应 `cover_169` 与 `cover_43`）的处理流程。详细说明封面映射逻辑：当只有一张封面时如何自动生成双封面尺寸判断，以及 `cover_path`、`cover_43`、`cover_169` 各自的来源与优先级。讲解上传步骤中的选择器策略（`visible_first` / `fill_first`），说明如何处理分区下拉、版权开关、标题输入框等 DOM 结构，以及 `report_progress` 在关键阶段的调用时机。给出 `config.yaml` 中 `accounts` 下 platform 为 bilibili 的配置示例，并说明如何通过 `source` 字段保留原链接。提供常见问题排查：分区未选中、版权标注误选、封面尺寸不匹配等。",
+      "progress_status": "completed",
+      "dependent_files": "plugins/bilibili/plugin.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "order": 4,
+      "kk_dependent_files": [
+        "plugins/bilibili/plugin.py"
+      ]
+    },
+    {
+      "id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "任务队列与 Worker 调度",
+      "description": "queue-and-worker-section",
+      "prompt": "撰写「任务队列与 Worker 调度」章节。内容需包括：（1）`queue.py` 的 SQLite 表 `tasks` schema（含 step/progress 增量迁移列）、`enqueue` / `claim_next` / `update_progress` / `mark_success` / `mark_failure` / `retry` / `list` 接口的参数与返回值；（2）任务状态机：`pending` → `running` → `completed` / `retry`（带 `next_run_at` 延迟）/ `failed` / `canceled`，以及 `hold_seconds` 中间态；（3）重试机制：`queue.max_attempts` 与 `retry_delay_seconds` 的配合；（4）`worker.py` 的调度循环、线程池、浏览器锁（同一时刻只允许一个任务持有浏览器）；（5）登录态检测与账号切换、CDP 实时流事件广播、停止事件（stop event）处理；（6）`config.yaml` 中 queue 字段对工作线程数与检查间隔的影响；（7）测试安全红线：严禁批量删除他人任务、只能按自己创建的任务 ID 精确删除、不能干扰用户鼠标与焦点。给出典型流程图（入队 → claim → publish → success/fail → retry → completed/failed）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/queue.py,publisher/worker.py,config.yaml",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 5,
+      "kk_dependent_files": [
+        "publisher/queue.py",
+        "publisher/worker.py",
+        "config.yaml"
+      ]
+    },
+    {
+      "id": "60623679-ca00-4b3d-8bd4-54a5e3398ddc",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "自定义插件模板（custom_plugins/_template.py）",
+      "description": "custom-plugin-template-section",
+      "prompt": "撰写「自定义插件模板」子章节。指导读者从零实现一个外部平台插件：复制 `custom_plugins/_template.py` 并移除文件名前的下划线，使其成为 `custom_plugins/myplatform.py`。逐步讲解模板中的五个要点：继承 `PlatformPlugin`、设置唯一 `name`、实现 `validate` 与 `publish`、模块末尾导出 `PLUGIN = MyPlatformPlugin()`、在 `config.yaml.accounts` 中添加 `platform: <你的name>` 账号并在登录后执行 `python -m publisher run --dry-run` 验证。逐项解读模板源码，包括 `validate` 中返回错误消息字符串的语义、`publish` 中通过 `page.locator(...).first.set_input_files(...)` 上传视频、`if options.dry_run:` 分支在最终发布前返回 `PublishResult(data={'dry_run': True})` 的规则，以及 `report_progress` 的回调用法。说明如何将插件纳入发现：在 `config.yaml` 加入 `plugin_dirs: [custom_plugins]`，或通过 pip 打包后在 `pyproject.toml` 的 `[tool.poetry.plugins.video_publisher.platforms]` 注册。最后给出完整的端到端 checklist：命名 → 校验 → 上传 → 封面 → 状态上报 → dry-run → 真实发布。",
+      "progress_status": "completed",
+      "dependent_files": "custom_plugins/_template.py,publisher/models.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "parent_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "layer_level": 1,
+      "order": 5,
+      "kk_dependent_files": [
+        "custom_plugins/_template.py",
+        "publisher/models.py"
+      ]
+    },
+    {
+      "id": "a79be35d-dbd6-4054-9c92-7ef9e8e89a2d",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "浏览器档案与登录态管理",
+      "description": "browser-and-login-management-section",
+      "prompt": "撰写「浏览器档案与登录态管理」章节。内容需包括：（1）`browser.py` 的 `persistent_context` 上下文管理器：Playwright persistent BrowserContext 的生命周期管理、窗口状态（dev 最大化 / online 最小化）、`--disable-backgrounding-occluded-windows` 等防节流参数、CDP 端口注入；（2）浏览器 channel 选择（chrome）与 headless 模式；（3）账号分组与 profile 归档路径解析（`accounts.<name>.platform` → `data/profiles/<platform>/<account>`），以及 `_base_dir` 相对路径解析；（4）`plugins.py` 中 `is_logged_in` 的实现与调用时机、Cookie 持久化与恢复；（5）扫码登录流程（`--all` 打开有头浏览器）与 `check` 验证登录态的区别；（6）`online` 模式下最小化窗口仍能持续出帧的原因；（7）常见问题：Chrome 未找到、profile 损坏导致 Cookie 丢失、多账号并发时的窗口遮挡问题。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/browser.py,publisher/config.py,publisher/plugins.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 6,
+      "kk_dependent_files": [
+        "publisher/browser.py",
+        "publisher/config.py",
+        "publisher/plugins.py"
+      ]
+    },
+    {
+      "id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "事件总线与 Web 控制台",
+      "description": "eventbus-and-web-console-section",
+      "prompt": "撰写「事件总线与 Web 控制台」章节。内容需包括：（1）`events.py` 的 `EventBus` 设计：`publish` / `subscribe` / `history` 日志、`bus` 全局单例；支持的事件类型（`tasks_changed`、`log`、`worker_state`、`live_stream`）及各事件载荷字段；（2）观察者模式在系统内的使用位置：Worker 广播任务日志与登录态、Web 端订阅 SSE 推送、LiveStreamHub 接收 CDP 事件；（3）`web/app.py` 的 FastAPI 路由：SSE 推送接口、`POST /api/worker/start`（恢复 Worker）、扫描与入队接口、`/api/live/mjpg/{task_id}` 实时画面接口、Worker 生命周期接口；（4）`StreamingResponse` 用于 MJPEG 分发的实现方式；（5）前端 `index.html` 通过 SSE 订阅事件、根据 task 状态刷新列表、按需发起截图轮询或实时流请求；（6）前端 vs 后端改动须知：HTML 热更新、Python 修改需重启；（7）常见问题：SSE 断开重连、Worker 未恢复导致的无事件、端口占用。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/events.py,publisher/web/app.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 7,
+      "kk_dependent_files": [
+        "publisher/events.py",
+        "publisher/web/app.py"
+      ]
+    },
+    {
+      "id": "80c9d790-9ec3-4dcb-bef4-6cd5f8629d4c",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "实时执行画面（CDP 投屏）",
+      "description": "realtime-live-stream-section",
+      "prompt": "撰写「实时执行画面（CDP 投屏）」章节。内容需包括：（1）架构总览：Worker 为每个任务分配空闲本地端口，传入 `--remote-debugging-port=<port>`，通过 `Target.getTargetInfo` 取 `target_id`，经 `bus` 广播 `live_stream` started/stopped；（2）`LiveStreamHub`：订阅总线事件、独立守护线程 + `websockets.sync.client` 直连 CDP WebSocket、发送 `Page.startScreencast`、每帧立即 `screencastFrameAck`；（3）分辨率与质量档位：`maxWidth: 3840, maxHeight: 2160` 保持原生分辨率、`QUALITY_PRESETS` 三档（`png` 原生尺寸无损 PNG、`hd` 原生尺寸 JPEG quality=92、`sd` 1920×1200 JPEG quality=75）；（4）MJPEG 分发：`StreamingResponse` 写 Content-Type、订阅队列 `maxsize=2`（满则丢旧帧保零延迟）、切档位通过关闭 ws 触发外层重连；（5）前端 `<img>` 行为：流式模式不要反复重设 src 以免断流重连、流结束自动回落到任务最新截图；（6）为何不使用截图轮询而是 CDP 流（性能与延迟对比）；（7）常见问题：CDP 连接失败、画面模糊（未传原生分辨率）、流中断、内存增长（ack 遗漏）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/live_stream.py,publisher/web/app.py,publisher/worker.py,publisher/browser.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 8,
+      "kk_dependent_files": [
+        "publisher/web/live_stream.py",
+        "publisher/web/app.py",
+        "publisher/worker.py",
+        "publisher/browser.py"
+      ]
+    },
+    {
+      "id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "平台插件开发指南",
+      "description": "plugin-development-guide-section",
+      "prompt": "撰写「平台插件开发指南」总章。介绍插件体系的定位：`PlatformPlugin` 抽象基类隔离平台差异，配合三级插件发现与 `publish(options)` 模板方法。说明本文后续子章节的组成：（1）插件协议；（2）插件发现机制；（3）通用辅助函数；（4）抖音插件详解；（5）B 站插件详解；（6）自定义插件模板。强调关键约定：必须实现 `name`、`validate`、`publish`；模块底部暴露 `PLUGIN = ...`；`options.dry_run` 为 True 时必须在最终发布按钮之前返回 `PublishResult(success=True, ..., data={\"dry_run\": True})`；上传文件统一使用 `set_input_files`，禁止点击上传按钮弹出原生对话框。说明插件如何获取 `options` 中的 `cover_path` / `cover_43` / `cover_34` / `cover_169`、`declaration` / `copyright` / `category` / `source` / `tags` 与 `account` 等字段，以及如何通过 `report_progress(progress, step)` 反馈进度。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/plugins.py,plugins/_common.py,plugins/douyin/plugin.py,plugins/bilibili/plugin.py,custom_plugins/_template.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 9,
+      "kk_dependent_files": [
+        "publisher/plugins.py",
+        "plugins/_common.py",
+        "plugins/douyin/plugin.py",
+        "plugins/bilibili/plugin.py",
+        "custom_plugins/_template.py"
+      ]
+    },
+    {
+      "id": "93eac659-0d26-463e-b6c5-bcbc5b961db5",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "Web 前端（static/index.html）",
+      "description": "web-frontend-section",
+      "prompt": "撰写「Web 前端」章节。内容需包括：（1）`index.html` 是原生 HTML + JS 单页应用，无任何构建步骤，修改后浏览器刷新即生效；（2）界面组成部分：控制台头部（端口、Worker 控制按钮）、任务列表（状态、进度、时间）、实时画面区域（MJPEG img 标签）、控制台日志区；（3）与后端的交互方式：SSE 订阅 `tasks_changed` / `log` / `worker_state` / `live_stream`、`POST /api/worker/start` 恢复 Worker、`/api/live/mjpg/{task_id}` 获取实时流、扫描与入队接口；（4）资源加载路径（静态资源从 `static/` 提供）、跨域与同域部署注意；（5）自定义样式与布局修改建议；（6）常见问题：页面刷新后无任务（需先 scan --enqueue 或 POST 入队）、Worker 未 start 导致无事件、实时画面黑屏（需先有运行中的任务）。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/web/static/index.html,publisher/web/app.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 10,
+      "kk_dependent_files": [
+        "publisher/web/static/index.html",
+        "publisher/web/app.py"
+      ]
+    },
+    {
+      "id": "b71006ff-dbb4-48ab-ace6-0ee25e845d40",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "数据库设计（tasks 表 schema）",
+      "description": "database-schema-section",
+      "prompt": "撰写「数据库设计」章节。基于 `queue.py` 的 SQLite 初始化代码，给出 `tasks` 表的完整 schema 说明：每个字段的名字、数据类型、约束（NOT NULL/UNIQUE/PRIMARY KEY）、含义与取值范围；重点说明 `status`（pending/running/completed/retry/failed/canceled）、`step`、`progress`、`next_run_at`、`error`、`result`、`task_id` 等关键字段。说明历史增量迁移逻辑（schema 升级时的 ALTER 过程与兼容性）。给出建表 SQL 脚本与一条真实样例记录的 JSON 表示，说明字段间关系与索引策略（如 status 查询索引）。解释为什么选择本地 SQLite 而非外部数据库（单机自托管、零运维、与 Playwright 同进程）。最后说明 `data/queue.db` 不属于源码（被 .gitignore 排除）与备份注意事项。",
+      "progress_status": "completed",
+      "dependent_files": "publisher/queue.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 11,
+      "kk_dependent_files": [
+        "publisher/queue.py"
+      ]
+    },
+    {
+      "id": "bbb3c643-8dd7-4982-92df-4be09d036b73",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "安全红线与测试约定",
+      "description": "security-and-testing-conventions-section",
+      "prompt": "撰写「安全红线与测试约定」章节，直接引用并展开 AGENTS.md 第 7 条的六项硬性规定：（1）严禁擅自真实发布——自动化测试、插件联调一律 `dry_run=True`，不得点击抖音「发布」或 B 站「立即投稿」，除非用户当场明确授权；（2）Worker 状态与参数恢复——测试结束后必须恢复原 Worker 配置并保持运行状态，列出用户基准配置（`workers=1, headless=False, browser_mode='online', dry_run_override=True, hold_seconds=0.0, mode='daemon'`，具体以测试前读取到的实时状态为准）；（3）队列清理——只能按自己创建的任务 ID 精确删除测试任务，严禁按文件名、时间范围或状态批量删除他人任务，操作 SQLite 时使用 `data/queue.db` 表 `tasks`；（4）不干扰用户鼠标与焦点——优先 `browser_mode=\"online\"` 或无头，不抢焦点、不移动真实鼠标、不弹原生文件选择框；（5）用户素材保护——`inbox/` 下所有视频、封面、配置文件属于用户私有数据，严禁未经明确要求删除、移动、覆盖或提交到 git；（6）结合 .gitignore 白名单策略与 `data/` 不落库的规则说明风险面。给出测试前后的 Checklist 与合规检查清单。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 12,
+      "kk_dependent_files": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "fd16b828-c046-4cd5-aba0-92f0f9c9c4ce",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "Git 与提交规范",
+      "description": "git-and-commit-conventions-section",
+      "prompt": "撰写「Git 与提交规范」章节。基于 AGENTS.md 第 8 条说明：（1）白名单策略——`/inbox/*` 整体忽略，仅精确放行 `文案配置示例.yaml`、`公共配置示例.yaml` 以及 `inbox/2026-12-25/` 下已改名的 `sample_*` 测试素材；（2）用户后续往 `inbox/` 任意位置添加的文件都会被忽略，如需提交须先在 `.gitignore` 加精确单文件白名单，不得整目录放开；（3）`/data/` 绝对不入库（含登录 Cookie、SQLite 历史记录与后台截图），`__pycache__/` 等构建缓存不入库；（4）提交前的核对流程：`git status --short` 与 `git diff --cached --name-only` 逐一核对暂存文件清单，推荐使用显式文件列表 `git add <file...>`；（5）不修改用户全局 git config、不擅自 `git push` 到远程；（6）结合贡献者工作流程给出 Pull Request 前的自检条目。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md,.gitignore",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 13,
+      "kk_dependent_files": [
+        "AGENTS.md",
+        ".gitignore"
+      ]
+    },
+    {
+      "id": "444e189e-1f8a-44db-b6b0-3536df2264a3",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "故障排查与常见问题",
+      "description": "troubleshooting-faq-section",
+      "prompt": "撰写「故障排查与常见问题」章节，按症状分类整理：（1）插件相关：插件未发现（`plugin_dirs` 未配置 / 文件名以 `_` 开头被跳过 / entry_points 未注册）、`ImportError` 与模块加载失败、`PLUGIN` 对象未导出导致 discovery 静默失败；（2）扫描相关：公共配置文件未被识别（不在 `COMMON_FILENAMES` 白名单）、封面路径找不到（相对路径解析失败记录 warning）、标题占位符未替换；（3）队列与 Worker：队列积压（`workers` 太小）、重复消费（浏览器锁失效）、重试风暴；（4）浏览器相关：Chrome 未找到、profile 损坏、CDP 端口冲突导致投屏黑屏；（5）Web 控制台：页面刷新无数据（Worker 未 start）、SSE 连接断开、MJPEG 流无法播放；（6）Windows 环境：中文输出乱码解决方案（`PYTHONIOENCODING=utf-8 python -X utf8`）；（7）安全相关：误删队列任务后的恢复建议。每条提供症状、原因、定位方法（对应日志/源码位置）与解决步骤。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md,publisher/plugins.py,publisher/web/live_stream.py,publisher/queue.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 14,
+      "kk_dependent_files": [
+        "AGENTS.md",
+        "publisher/plugins.py",
+        "publisher/web/live_stream.py",
+        "publisher/queue.py"
+      ]
+    },
+    {
+      "id": "d3def93b-b727-4b97-95a2-53ba60ad7b3f",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "贡献者指南",
+      "description": "contributing-guide-section",
+      "prompt": "撰写「贡献者指南」章节。面向希望向本项目贡献代码的开发者：（1）环境搭建：Python 3.10+、`playwright install chrome` 安装 Chromium、`pip install -e .` 开发安装；（2）开发工作流：从 `custom_plugins/_template.py` 起步编写新平台插件，将模块放入 `plugin_dirs` 指向的目录或通过 `pyproject.toml` 的 `[project.entry-points.\"video_publisher.platforms\"]` 注册；（3）代码风格与命名：遵循现有 module 划分（scanner/config/plugins/queue/worker/events/browser/web），新增模块置于 `publisher/`；（4）调试技巧：使用 `--dry-run` 预览、用 `publisher.plugins` 的发现日志确认模块加载、通过 `/api/live/mjpg/{task_id}` 观察渲染结果；（5）提交流程：遵守 Git 与提交规范、遵循安全红线、PR 需说明影响的模块与新能力；（6）依赖升级注意事项（playwright/PyYAML/fastapi/uvicorn 版本区间）。",
+      "progress_status": "completed",
+      "dependent_files": "AGENTS.md,pyproject.toml,custom_plugins/_template.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 15,
+      "kk_dependent_files": [
+        "AGENTS.md",
+        "pyproject.toml",
+        "custom_plugins/_template.py"
+      ]
+    },
+    {
+      "id": "9fa5f075-76be-4692-b943-4939d88f58e0",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "name": "附录（变更历史、术语与版本号）",
+      "description": "appendix-section",
+      "prompt": "撰写「附录」章节。包含三部分：（1）变更历史与版本兼容——当前版本 `0.1.0`，Python 最低版本要求 `>=3.10`，核心依赖版本区间（playwright>=1.40、PyYAML>=6.0、fastapi>=0.100、uvicorn>=0.23），说明包名 `video-publisher` 与 pip entry_points 命名；（2）术语表——对齐代码词汇：inbox（投放目录）、公共配置文件（common.yaml / 公共配置.yaml / _common.yaml / default.yaml / defaults.yaml）、公共配置（层级合并）、任务（PublishTask）、Worker、插件（PlatformPlugin / PLUGIN）、账户（accounts.<name>）、档案（profiles）、扫描（scan）、入队（enqueue）、投屏（CDP screencast）、直播流（live_stream）；（3）参考链接——相关源码文件索引（scanner.py / plugins.py / queue.py / browser.py / events.py / live_stream.py）以便深入阅读。",
+      "progress_status": "completed",
+      "dependent_files": "pyproject.toml,AGENTS.md,publisher/config.py,publisher/scanner.py",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z",
+      "order": 16,
+      "kk_dependent_files": [
+        "pyproject.toml",
+        "AGENTS.md",
+        "publisher/config.py",
+        "publisher/scanner.py"
+      ]
+    }
+  ],
+  "wiki_items": [
+    {
+      "id": "053d6625-e4a0-4892-bdbd-e6a5120a3b6f",
+      "catalog_id": "053d6625-e4a0-4892-bdbd-e6a5120a3b6f",
+      "title": "WebState 与 Worker 生命周期管理",
+      "description": "webstate-and-lifecycle",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "26e3ba6b-515e-4a97-a385-cd90dc2c699f",
+      "catalog_id": "26e3ba6b-515e-4a97-a385-cd90dc2c699f",
+      "title": "扫描流程与文件识别",
+      "description": "scanning-workflow-and-file-identification",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "27a11142-9e9a-4367-848a-eca2fa49c144",
+      "catalog_id": "27a11142-9e9a-4367-848a-eca2fa49c144",
+      "title": "项目概览与快速上手",
+      "description": "overview-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "41283beb-4e90-4739-9bb2-e913a992373e",
+      "catalog_id": "41283beb-4e90-4739-9bb2-e913a992373e",
+      "title": "5.1 任务队列与状态机",
+      "description": "queue-module-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "57178ea8-8ee0-4021-8241-2b5c978d3173",
+      "catalog_id": "57178ea8-8ee0-4021-8241-2b5c978d3173",
+      "title": "插件协议（PlatformPlugin）",
+      "description": "plugin-protocol-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "aa1cad6a-dfd4-4f6c-801d-c59246a096bf",
+      "catalog_id": "aa1cad6a-dfd4-4f6c-801d-c59246a096bf",
+      "title": "进程内事件总线（EventBus）",
+      "description": "eventbus-core",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "4bb41628-de9c-4912-a5e8-96a3ef8bf4ec",
+      "catalog_id": "4bb41628-de9c-4912-a5e8-96a3ef8bf4ec",
+      "title": "插件发现机制与注册方式",
+      "description": "plugin-discovery-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "63a6edad-1f08-421a-bcf5-7cdb553ad213",
+      "catalog_id": "63a6edad-1f08-421a-bcf5-7cdb553ad213",
+      "title": "5.2 Worker 调度与登录态检测",
+      "description": "worker-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "e0360e78-fa93-4bc2-9223-0588059176df",
+      "catalog_id": "e0360e78-fa93-4bc2-9223-0588059176df",
+      "title": "业务路由参考（scan/upload/enqueue/worker/task/account）",
+      "description": "business-routes-reference",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "catalog_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "title": "FastAPI Web 控制台路由与 SSE 推送",
+      "description": "web-console-routes",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "f8587f87-d96c-4f0a-b60e-6b68880f86bb",
+      "catalog_id": "f8587f87-d96c-4f0a-b60e-6b68880f86bb",
+      "title": "目录结构与模块职责",
+      "description": "directory-structure-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "fba1902f-cb74-41e0-969a-8c81d693b70e",
+      "catalog_id": "fba1902f-cb74-41e0-969a-8c81d693b70e",
+      "title": "四级配置继承与深合并规则",
+      "description": "config-inheritance-and-deep-merge",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "59503711-2d93-4554-b465-fe7833c2e33a",
+      "catalog_id": "59503711-2d93-4554-b465-fe7833c2e33a",
+      "title": "通用辅助函数（plugins/_common）",
+      "description": "plugin-common-helpers-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "8906587e-daa8-4ae1-b288-92d4b19f5d8c",
+      "catalog_id": "8906587e-daa8-4ae1-b288-92d4b19f5d8c",
+      "title": "SSE 与 MJPEG 实时流接口",
+      "description": "sse-mjpeg-streaming",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "c1de8ea1-ba96-4261-ac40-758267e8e8dc",
+      "catalog_id": "c1de8ea1-ba96-4261-ac40-758267e8e8dc",
+      "title": "配置参考（config.yaml 与公共配置）",
+      "description": "configuration-reference-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "f66aad6a-c9c8-4450-aaa6-3bcc084dec2f",
+      "catalog_id": "f66aad6a-c9c8-4450-aaa6-3bcc084dec2f",
+      "title": "数据模型（ScannedAsset / PublishTask 等）",
+      "description": "data-models-scannedasset-and-publishtask",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "00b1a5e5-222b-4488-9594-f1a681d7696e",
+      "catalog_id": "00b1a5e5-222b-4488-9594-f1a681d7696e",
+      "title": "抖音插件详解",
+      "description": "douyin-plugin-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "1098c3f2-4fd2-442d-a2dd-05f72da7e9a9",
+      "catalog_id": "1098c3f2-4fd2-442d-a2dd-05f72da7e9a9",
+      "title": "CLI 命令参考",
+      "description": "cli-reference-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "catalog_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "title": "素材扫描与配置继承",
+      "description": "scanning-and-configuration-inheritance-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "a8ca72bd-9366-4783-beb7-acd2da342e21",
+      "catalog_id": "a8ca72bd-9366-4783-beb7-acd2da342e21",
+      "title": "B 站插件详解",
+      "description": "bilibili-plugin-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "catalog_id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "title": "任务队列与 Worker 调度",
+      "description": "queue-and-worker-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "60623679-ca00-4b3d-8bd4-54a5e3398ddc",
+      "catalog_id": "60623679-ca00-4b3d-8bd4-54a5e3398ddc",
+      "title": "自定义插件模板（custom_plugins/_template.py）",
+      "description": "custom-plugin-template-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "a79be35d-dbd6-4054-9c92-7ef9e8e89a2d",
+      "catalog_id": "a79be35d-dbd6-4054-9c92-7ef9e8e89a2d",
+      "title": "浏览器档案与登录态管理",
+      "description": "browser-and-login-management-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "catalog_id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "title": "事件总线与 Web 控制台",
+      "description": "eventbus-and-web-console-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "80c9d790-9ec3-4dcb-bef4-6cd5f8629d4c",
+      "catalog_id": "80c9d790-9ec3-4dcb-bef4-6cd5f8629d4c",
+      "title": "实时执行画面（CDP 投屏）",
+      "description": "realtime-live-stream-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "catalog_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "title": "平台插件开发指南",
+      "description": "plugin-development-guide-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "93eac659-0d26-463e-b6c5-bcbc5b961db5",
+      "catalog_id": "93eac659-0d26-463e-b6c5-bcbc5b961db5",
+      "title": "Web 前端（static/index.html）",
+      "description": "web-frontend-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "b71006ff-dbb4-48ab-ace6-0ee25e845d40",
+      "catalog_id": "b71006ff-dbb4-48ab-ace6-0ee25e845d40",
+      "title": "数据库设计（tasks 表 schema）",
+      "description": "database-schema-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "bbb3c643-8dd7-4982-92df-4be09d036b73",
+      "catalog_id": "bbb3c643-8dd7-4982-92df-4be09d036b73",
+      "title": "安全红线与测试约定",
+      "description": "security-and-testing-conventions-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "fd16b828-c046-4cd5-aba0-92f0f9c9c4ce",
+      "catalog_id": "fd16b828-c046-4cd5-aba0-92f0f9c9c4ce",
+      "title": "Git 与提交规范",
+      "description": "git-and-commit-conventions-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "444e189e-1f8a-44db-b6b0-3536df2264a3",
+      "catalog_id": "444e189e-1f8a-44db-b6b0-3536df2264a3",
+      "title": "故障排查与常见问题",
+      "description": "troubleshooting-faq-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "d3def93b-b727-4b97-95a2-53ba60ad7b3f",
+      "catalog_id": "d3def93b-b727-4b97-95a2-53ba60ad7b3f",
+      "title": "贡献者指南",
+      "description": "contributing-guide-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": "9fa5f075-76be-4692-b943-4939d88f58e0",
+      "catalog_id": "9fa5f075-76be-4692-b943-4939d88f58e0",
+      "title": "附录（变更历史、术语与版本号）",
+      "description": "appendix-section",
+      "extend": "{}",
+      "progress_status": "completed",
+      "repo_id": "f1921c5c-bff0-52fb-63d1-5955f7980ec4",
+      "reference_count": 0,
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    }
+  ],
+  "knowledge_relations": [
+    {
+      "id": 1,
+      "source_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "target_id": "053d6625-e4a0-4892-bdbd-e6a5120a3b6f",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 2,
+      "source_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "target_id": "26e3ba6b-515e-4a97-a385-cd90dc2c699f",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 3,
+      "source_id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "target_id": "41283beb-4e90-4739-9bb2-e913a992373e",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 4,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "57178ea8-8ee0-4021-8241-2b5c978d3173",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 5,
+      "source_id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "target_id": "aa1cad6a-dfd4-4f6c-801d-c59246a096bf",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 6,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "4bb41628-de9c-4912-a5e8-96a3ef8bf4ec",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 7,
+      "source_id": "3910054f-26a2-42ed-aaad-505fafb7a507",
+      "target_id": "63a6edad-1f08-421a-bcf5-7cdb553ad213",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 8,
+      "source_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "target_id": "e0360e78-fa93-4bc2-9223-0588059176df",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 9,
+      "source_id": "ac6ec0b1-c1e5-4702-aadd-c6f82dd5b5b4",
+      "target_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 10,
+      "source_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "target_id": "fba1902f-cb74-41e0-969a-8c81d693b70e",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 11,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "59503711-2d93-4554-b465-fe7833c2e33a",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 12,
+      "source_id": "e9141eff-fa7b-44a1-91c0-2880ff3bd71f",
+      "target_id": "8906587e-daa8-4ae1-b288-92d4b19f5d8c",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 13,
+      "source_id": "05a20668-20e9-473f-8ee8-f24fea26b18a",
+      "target_id": "f66aad6a-c9c8-4450-aaa6-3bcc084dec2f",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 14,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "00b1a5e5-222b-4488-9594-f1a681d7696e",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 15,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "a8ca72bd-9366-4783-beb7-acd2da342e21",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    },
+    {
+      "id": 16,
+      "source_id": "549e66ed-ef11-469e-bbeb-45dc1da58e70",
+      "target_id": "60623679-ca00-4b3d-8bd4-54a5e3398ddc",
+      "source_type": "WIKI_ITEM",
+      "target_type": "WIKI_ITEM",
+      "relationship_type": "PARENT_CHILD",
+      "gmt_create": "2026-12-25T09:28:30Z",
+      "gmt_modified": "2026-12-25T09:28:30Z"
+    }
+  ]
+}
