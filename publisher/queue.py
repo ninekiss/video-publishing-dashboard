@@ -203,7 +203,8 @@ class TaskQueue:
             elif ids:
                 qmarks = ",".join("?" for _ in ids)
                 cur = self._conn.execute(
-                    f"UPDATE tasks SET status='pending', attempts=0, next_run_at=0, error='' WHERE id IN ({qmarks})",
+                    f"UPDATE tasks SET status='pending', attempts=0, next_run_at=0, error='', finished_at=NULL, progress=0, step='排队中' "
+                    f"WHERE id IN ({qmarks}) AND status != 'running'",
                     ids,
                 )
             else:
@@ -230,6 +231,68 @@ class TaskQueue:
             from publisher.events import bus
             bus.publish("tasks_changed", {"action": "cancel"})
         return count
+
+    def update_task(
+        self,
+        task_id: int,
+        fields: dict[str, Any],
+        requeue: bool = False,
+    ) -> tuple[bool, str]:
+        """更新非 running 任务的元信息。requeue=True 时同时重置为 pending 重新排队。"""
+        allowed = {"title", "description", "tags", "cover_path", "extra", "dry_run"}
+        clean = {k: v for k, v in fields.items() if k in allowed}
+        with self._lock:
+            row = self._conn.execute("SELECT status FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not row:
+                return False, "任务不存在"
+            if row["status"] == "running":
+                return False, "任务正在执行中，不能修改或重新入队"
+            sets: list[str] = []
+            params: list[Any] = []
+            for k, v in clean.items():
+                if k == "tags":
+                    v = json.dumps(list(v or []), ensure_ascii=False)
+                elif k == "extra":
+                    v = json.dumps(dict(v or {}), ensure_ascii=False)
+                elif k == "dry_run":
+                    v = 1 if v else 0
+                sets.append(f"{k}=?")
+                params.append(v)
+            if requeue:
+                sets += [
+                    "status='pending'", "attempts=0", "next_run_at=?",
+                    "finished_at=NULL", "error=''", "step='排队中'", "progress=0",
+                ]
+                params.append(time.time())
+            if not sets:
+                return True, "无字段变更"
+            params.append(task_id)
+            self._conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id=?", params)
+            self._conn.commit()
+        from publisher.events import bus
+        bus.publish("tasks_changed", {"action": "update", "id": task_id})
+        return True, ("已保存并重新入队" if requeue else "已保存修改")
+
+    def delete_tasks(self, ids: list[int]) -> tuple[int, list[int]]:
+        """仅删除非 running 任务的数据库记录，绝不触碰磁盘上的任何文件。返回 (删除数, 跳过的ID)。"""
+        if not ids:
+            return 0, []
+        unique_ids = sorted({int(i) for i in ids})
+        qmarks = ",".join("?" for _ in unique_ids)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT id FROM tasks WHERE status='running' AND id IN ({qmarks})", unique_ids
+            ).fetchall()
+            skipped = [int(r["id"]) for r in rows]
+            cur = self._conn.execute(
+                f"DELETE FROM tasks WHERE id IN ({qmarks}) AND status != 'running'", unique_ids
+            )
+            self._conn.commit()
+            count = cur.rowcount
+        if count:
+            from publisher.events import bus
+            bus.publish("tasks_changed", {"action": "delete"})
+        return count, skipped
 
 
 def row_to_task(row: dict[str, Any]) -> PublishTask:
