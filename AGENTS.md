@@ -149,5 +149,6 @@ python -m publisher status                   # 查看队列状态
 - 仓库采用 `.gitignore` 白名单策略保护素材目录：`/inbox/*` 默认全部忽略，仅精确放行 `文案配置示例.yaml`、`公共配置示例.yaml` 以及 `inbox/2026-12-25/` 下已改名的 `sample_*` 测试素材。
 - 用户后续往 `inbox/` 任意位置（包括 `2026-12-25/`）添加的文件都会被忽略；如果用户明确要求提交某个新素材，先在 `.gitignore` 加精确单文件白名单，不要整目录放开。
 - `/data/` 绝对不入库（含登录 Cookie、SQLite 历史记录与后台截图）；`__pycache__/` 等构建缓存不入库。
+- 本地运行配置 `config.yaml` 不入库（含个人素材目录/端口/并发等本机设置，模板见 `config.example.yaml`）；工具生成的 `*.miora` 产物也不入库。
 - 提交前务必运行 `git status --short` 与 `git diff --cached --name-only` 逐一核对暂存文件清单，确认没有任何用户素材或 `data/` 文件混入；推荐使用显式文件列表 `git add <file...>`。
 - 不修改用户全局 git config，不擅自 `git push` 到远程。
