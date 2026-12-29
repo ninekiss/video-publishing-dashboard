@@ -30,3 +30,9 @@ venv/
 Thumbs.db
 *.tmp
 *.log
+
+# 本地运行配置（含个人素材目录、端口、并发等本机设置；模板见 config.example.yaml）
+/config.yaml
+
+# 工具生成的二进制会话/附件产物
+*.miora
