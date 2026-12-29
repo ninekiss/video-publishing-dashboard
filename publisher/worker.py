@@ -12,13 +12,9 @@ from typing import Any
 from publisher.browser import normalize_browser_mode, persistent_context
 from publisher.config import account_profile_dir, resolve_account_for_platform
 from publisher.events import bus
-from publisher.models import PublishOptions
+from publisher.models import NonRetryableError, PublishOptions
 from publisher.plugins import PlatformPlugin
 from publisher.queue import TaskQueue, row_to_task
-
-
-class NonRetryableError(Exception):
-    pass
 
 
 def _alloc_free_port() -> int:

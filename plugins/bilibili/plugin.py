@@ -6,7 +6,7 @@ from typing import Any
 
 from playwright.sync_api import BrowserContext, Page
 
-from publisher.models import PublishOptions, PublishResult, PublishTask
+from publisher.models import NonRetryableError, PublishOptions, PublishResult, PublishTask
 from publisher.plugins import PlatformPlugin
 from plugins._common import click_first, fill_first, report_progress, save_shot, set_file_first, visible_first, wait_and_set_file
 
@@ -65,8 +65,12 @@ SELECTORS = {
     ],
     "submit_success": [
         'text="投稿成功"',
-        'text="恭喜你"',
+        'text="稿件投递成功"',
+        'text="投递成功"',
+        'text="稿件已投递"',
         'text="稿件已提交"',
+        'text="恭喜你"',
+        'button:has-text("再投一个")',
         'text="稿件管理"',
     ],
 }
@@ -124,7 +128,26 @@ class BilibiliPlugin(PlatformPlugin):
             time.sleep(2)
         return False
 
+    def _clear_auto_tags(self, page: Page) -> None:
+        """清掉B站上传完成后自动填充/推荐的标签，避免与配置标签混在一起。"""
+        removed = 0
+        for _ in range(15):
+            tags = page.locator('.tag-pre-wrp .label-item-v2-container')
+            if tags.count() == 0:
+                break
+            try:
+                tags.first.locator('svg.close, .close').first.click(timeout=2500)
+                page.wait_for_timeout(250)
+                removed += 1
+            except Exception as e:
+                print(f"[bilibili] 清除自动标签失败（停止清理）: {str(e)[:100]}")
+                break
+        if removed:
+            print(f"[bilibili] 已清除站点自动填充的 {removed} 个标签")
+
     def _fill_tags(self, page: Page, tags: list[str]) -> None:
+        # 先清掉站点自动填充的标签，再按配置重新填
+        self._clear_auto_tags(page)
         if not tags:
             return
         added = 0
@@ -155,27 +178,69 @@ class BilibiliPlugin(PlatformPlugin):
                 print(f"[bilibili] 添加标签 '{tag}' 失败（跳过）: {e}")
 
     def _select_category_if_needed(self, page: Page, category: str | None) -> None:
-        # B站新投稿页一般会自动推荐分区；若指定了 category 名称，尝试在分区选择器中点选
+        """按配置选择B站分区：打开分区下拉面板，在面板内精确点选目标分区（覆盖站点自动推荐）。"""
         if not category:
+            print("[bilibili] 未指定分区，保留站点自动推荐分区")
+            return
+        target = str(category).strip()
+        if not target:
+            return
+        try:
+            cur = page.locator('.video-human-type .select-controller .select-item-cont').first.inner_text().strip()
+        except Exception:
+            cur = ""
+        if cur == target:
+            print(f"[bilibili] 分区已为：{target}")
             return
         opened = click_first(page, [
-            'text="请选择分区"',
-            '[class*="category"] [class*="select"]',
-            '.select-wrap:has-text("分区")',
-        ], timeout=2000)
+            '.video-human-type .select-controller',
+            '.form-item:has-text("分区") .select-controller',
+            '.select-controller',
+        ], timeout=4000)
         if not opened:
-            print(f"[bilibili] 未找到分区下拉入口，依赖页面当前分区（尝试匹配 '{category}'）")
+            print(f"[bilibili] 未找到分区下拉入口，无法设置分区 '{target}'")
+            return
         page.wait_for_timeout(800)
+        panel = page.locator('.drop-list-v2-container.human-type-list:visible').last
+        if panel.count() == 0:
+            panel = page.locator('.drop-list-v2-container:visible').last
+        texts: list[str] = []
+        clicked = False
+        if panel.count() > 0:
+            items = panel.locator('.item-cont-main')
+            for i in range(items.count()):
+                try:
+                    t = (items.nth(i).inner_text() or "").strip()
+                except Exception:
+                    continue
+                if not t:
+                    continue
+                texts.append(t)
+                if t == target:
+                    items.nth(i).click(timeout=4000)
+                    clicked = True
+                    break
+            if not clicked:
+                # 精确匹配不到时退化为包含匹配（如配置写"科技"命中"科技数码"）
+                for i, t in enumerate(texts):
+                    if target in t:
+                        items.nth(i).click(timeout=4000)
+                        clicked = True
+                        break
+        if not clicked:
+            print(f"[bilibili] 分区下拉中未找到 '{target}'（可选: {'、'.join(texts[:40])}）")
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+            return
+        page.wait_for_timeout(600)
         try:
-            loc = page.get_by_text(category, exact=True)
-            for i in range(min(loc.count(), 5)):
-                item = loc.nth(i)
-                if item.is_visible():
-                    item.click(timeout=2000)
-                    print(f"[bilibili] 已选择分区: {category}")
-                    return
-        except Exception as e:
-            print(f"[bilibili] 点选分区 '{category}' 失败: {e}")
+            got = page.locator('.video-human-type .select-controller .select-item-cont').first.inner_text().strip()
+        except Exception:
+            got = ""
+        if got == target or (got and target in got):
+            print(f"[bilibili] 已选择分区：{got}")
+        else:
+            print(f"[bilibili] 分区选择后回显为 '{got}'（目标 '{target}'），请检查")
 
     def _ratio_block(self, editor, ratio_idx: int):
         blocks = editor.locator('div.cover-editor-panel-canvas > div')
@@ -469,7 +534,10 @@ class BilibiliPlugin(PlatformPlugin):
             ], timeout=800)
 
         shot = save_shot(page, options.screenshot_dir, f"task_{task.id or 0}_bilibili_publish_unknown")
-        raise TimeoutError(f"点击立即投稿后未确认到成功状态，请查看截图确认: {shot}")
+        raise NonRetryableError(
+            f"点击立即投稿后未确认到成功状态（可能已投稿成功，为避免重复投稿不自动重试），"
+            f"请查看截图人工确认: {shot}"
+        )
 
 
 PLUGIN = BilibiliPlugin()

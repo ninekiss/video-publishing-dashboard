@@ -5,6 +5,11 @@ from pathlib import Path
 from typing import Any
 
 
+class NonRetryableError(Exception):
+    """不可自动重试的错误（如已点击发布但未确认结果，重试可能造成重复投稿）。"""
+    pass
+
+
 @dataclass
 class PublishTask:
     platform: str

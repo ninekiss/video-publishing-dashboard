@@ -790,11 +790,13 @@
       var res = await r.json();
       uploading = false;
       renderFoot();
-      setFootInfo('封面已保存：' + (res.name || it.file.name), '');
-      toast('已设为封面', 'success');
+      var convNote = res.converted_from ? '（WebP 已转为 PNG：' + res.converted_from + ' → ' + res.name + '）' : '';
+      setFootInfo('封面已保存：' + (res.name || it.file.name) + convNote, '');
+      toast(res.converted_from ? '已设为封面（WebP 已转为 PNG）' : '已设为封面', 'success');
       notifyParent({
         type: 'cover:changed', video_path: COVER_VIDEO, slot: COVER_SLOT,
-        saved: res.saved, name: res.name, yaml_path: res.yaml_path, created: res.created
+        saved: res.saved, name: res.name, converted_from: res.converted_from || null,
+        yaml_path: res.yaml_path, created: res.created
       });
     } catch (e) {
       uploading = false;
@@ -984,12 +986,12 @@
     EMPTY_NO_ITEMS =
       '<div class="empty-icon">' + svg('image', 32) + '</div>' +
       '<h2>还没有选择封面图片</h2>' +
-      '<p>选择一张图片作为「' + esc(COVER_LABEL) + '」（支持 jpg / png / webp）；可直接按 <b>Ctrl+V</b> 粘贴截图，或把图片拖进来</p>' +
+      '<p>选择一张图片作为「' + esc(COVER_LABEL) + '」（支持 jpg / png / webp，webp 会自动转为 png）；可直接按 <b>Ctrl+V</b> 粘贴截图，或把图片拖进来</p>' +
       '<div class="empty-actions">' +
         '<button class="btn primary" id="btnPickEmpty" type="button">' + svg('plus', 16) + '<span>选择图片</span></button>' +
         '<button class="btn" id="btnPickDirEmpty" type="button">' + svg('folder', 16) + '<span>从文件夹导入</span></button>' +
       '</div>';
-    DEFAULT_INFO = '选择一张图片作为「' + COVER_LABEL + '」（jpg/png/webp）：可点「选择图片」、从文件夹导入、拖拽，或直接 Ctrl+V 粘贴截图；保存到视频同目录并写入同名 YAML（原 YAML 自动备份）';
+    DEFAULT_INFO = '选择一张图片作为「' + COVER_LABEL + '」（jpg/png/webp，webp 会自动转为 png）：可点「选择图片」、从文件夹导入、拖拽，或直接 Ctrl+V 粘贴截图；保存到视频同目录并写入同名 YAML（原 YAML 自动备份）';
     footInfo.textContent = DEFAULT_INFO;
     $('#btnPick').innerHTML = svg('plus', 16) + '<span>选择图片</span>';
     fileInput.accept = 'image/*';

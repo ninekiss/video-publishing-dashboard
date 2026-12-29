@@ -19,6 +19,8 @@ from publisher.config import (
     load_config,
     resolve_account_for_platform,
     resolve_from_base,
+    resolve_web_bind,
+    web_browse_url,
 )
 from publisher.models import PublishTask
 from publisher.plugins import PlatformPlugin, discover_plugins, resolve_extra_plugin_dirs
@@ -327,14 +329,16 @@ def cmd_web(cfg: dict, args: argparse.Namespace) -> int:
     import uvicorn
     import webbrowser
 
-    from publisher.web.app import create_app
+    from publisher.web.app import create_app, ensure_stdio_redirect
 
-    url = f"http://{args.host}:{args.port}"
+    ensure_stdio_redirect(cfg)
+    host, port = resolve_web_bind(cfg, args.host, args.port)
+    url = web_browse_url(host, port)
     if args.open:
         webbrowser.open(url)
     print(f"Web 工作台已启动: {url}  （Ctrl+C 停止服务）")
     app = create_app(args.config)
-    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+    uvicorn.run(app, host=host, port=port, log_level="info")
     return 0
 
 
@@ -420,8 +424,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_cancel)
 
     s = sub.add_parser("web", help="启动 Web 工作台（实时预览与监控）")
-    s.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1（仅本机）")
-    s.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")
+    s.add_argument("--host", default=None, help="监听地址，默认取 config.yaml 的 web.host（缺省 0.0.0.0）")
+    s.add_argument("--port", type=int, default=None, help="监听端口，默认取 config.yaml 的 web.port（缺省 8766）")
     s.add_argument("--open", action="store_true", help="启动后自动在浏览器中打开")
     s.set_defaults(func=cmd_web)
 

@@ -15,6 +15,11 @@ queue:
   retry_delay_seconds: 60
   workers: 1             # 并发任务数；同一账号的浏览器档案会自动加锁串行，不会互相抢登录态
 
+# Web 工作台监听配置（python -m publisher web 默认读取，命令行 --port 可临时覆盖）
+web:
+  host: 0.0.0.0          # 仅本机访问可改为 127.0.0.1
+  port: 8766             # 监听端口，可自由修改，避免与其它工程冲突
+
 # 账号列表：key 为账号名（自定义），platform 必须对应插件名
 accounts:
   douyin_main:

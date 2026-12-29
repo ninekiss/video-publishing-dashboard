@@ -5,7 +5,7 @@ from typing import Any
 
 import yaml
 
-from publisher import PROJECT_ROOT
+from publisher import DEFAULT_WEB_PORT, PROJECT_ROOT
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "inbox_dir": "inbox",
@@ -21,6 +21,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "retry_delay_seconds": 60,
         "workers": 1,
         "login_check_interval": 30,
+    },
+    "web": {
+        "host": "0.0.0.0",          # Web 工作台监听地址；仅本机访问可改为 127.0.0.1
+        "port": DEFAULT_WEB_PORT,   # Web 工作台监听端口（默认 8766；可在 config.yaml 的 web.port 修改）
     },
     "accounts": {
         "douyin_main": {
@@ -69,6 +73,32 @@ def _deep_merge(base: dict, override: dict) -> dict:
         else:
             out[k] = v
     return out
+
+
+def resolve_web_bind(
+    cfg: dict[str, Any],
+    host: str | None = None,
+    port: int | None = None,
+) -> tuple[str, int]:
+    """解析 Web 工作台监听地址与端口：命令行参数优先，其次 config.yaml 的 web.host / web.port，最后用兜底默认值。"""
+    web_cfg = cfg.get("web") or {}
+    final_host = host or web_cfg.get("host") or "0.0.0.0"
+    try:
+        raw_port = port if port is not None else web_cfg.get("port")
+        final_port = int(raw_port) if raw_port not in (None, "") else DEFAULT_WEB_PORT
+    except (TypeError, ValueError):
+        final_port = DEFAULT_WEB_PORT
+    return str(final_host), final_port
+
+
+def web_browse_url(host: str, port: int) -> str:
+    """生成浏览器可访问的本地 URL（0.0.0.0 / :: 这类监听通配地址替换为 127.0.0.1）。"""
+    h = str(host or "").strip()
+    if h in ("", "0.0.0.0", "::", "::0"):
+        h = "127.0.0.1"
+    if ":" in h and not h.startswith("["):
+        h = f"[{h}]"
+    return f"http://{h}:{port}"
 
 
 def resolve_from_base(cfg: dict, p: str | Path) -> Path:
@@ -124,6 +154,95 @@ def _atomic_write_text(target: Path, text: str) -> None:
         except OSError:
             pass
         raise
+
+
+def save_worker_opts_to_config(
+    config_path: str | Path,
+    opts: dict[str, Any],
+    backup_root: Path | None = None,
+) -> dict[str, Any]:
+    """把 Web 工作台运行设置写回 config.yaml（ruamel 保留注释，写前备份、原子写）。
+
+    映射：workers -> queue.workers，browser_mode -> browser.mode，
+    dry_run_override / hold_seconds -> web.*（dry_run_override 为 None 时写入空值，表示跟随任务设置）。
+    返回 {"changed": bool, "backup": 备份路径或 None, "written": {配置键: 新值}}。
+    """
+    import io
+    from datetime import datetime
+
+    from ruamel.yaml import YAML
+    from ruamel.yaml.comments import CommentedMap
+
+    path = Path(config_path)
+    yml = YAML(typ="rt")
+    yml.preserve_quotes = True
+    yml.width = 4096
+    yml.indent(mapping=2, sequence=4, offset=2)
+
+    existed = path.exists()
+    loaded = yml.load(path.read_text(encoding="utf-8")) if existed else None
+    data = loaded if isinstance(loaded, CommentedMap) else CommentedMap()
+
+    written: dict[str, Any] = {}
+
+    def _section(name: str) -> CommentedMap:
+        sec = data.get(name)
+        if not isinstance(sec, CommentedMap):
+            sec = CommentedMap()
+            data[name] = sec
+        return sec
+
+    if opts.get("workers") is not None:
+        q = _section("queue")
+        new_val = int(opts["workers"])
+        if q.get("workers") != new_val:
+            q["workers"] = new_val
+            written["queue.workers"] = new_val
+
+    if opts.get("browser_mode"):
+        b = _section("browser")
+        new_val = str(opts["browser_mode"])
+        if b.get("mode") != new_val:
+            b["mode"] = new_val
+            written["browser.mode"] = new_val
+
+    for key in ("dry_run_override", "hold_seconds"):
+        if key not in opts:
+            continue
+        new_val = opts[key]
+        if key == "hold_seconds" and new_val is not None:
+            new_val = float(new_val)
+        w = _section("web")
+        # 缺省语义：dry_run_override 未配置时等价 True（演练保护），hold_seconds 等价 0
+        if key == "dry_run_override":
+            old_val = w.get(key, True)
+        else:
+            old_val = w.get(key, 0.0)
+            try:
+                old_val = float(old_val) if old_val is not None else 0.0
+            except (TypeError, ValueError):
+                old_val = 0.0
+        if old_val != new_val:
+            w[key] = new_val
+            written[f"web.{key}"] = new_val
+
+    if not written:
+        return {"changed": False, "backup": None, "written": {}}
+
+    buf = io.StringIO()
+    yml.dump(data, buf)
+
+    backup_path: Path | None = None
+    if existed and backup_root is not None:
+        backup_root = Path(backup_root)
+        backup_root.mkdir(parents=True, exist_ok=True)
+        backup_path = backup_root / f"config_{datetime.now():%Y%m%d_%H%M%S}.yaml"
+        if backup_path.exists():
+            backup_path = backup_root / f"config_{datetime.now():%Y%m%d_%H%M%S_%f}.yaml"
+        backup_path.write_bytes(path.read_bytes())
+
+    _atomic_write_text(path, buf.getvalue())
+    return {"changed": True, "backup": str(backup_path) if backup_path else None, "written": written}
 
 
 def save_inbox_dir_to_config(config_path: str | Path, inbox_dir: str, backup_root: Path | None = None) -> dict[str, Any]:

@@ -6,7 +6,7 @@ from typing import Any
 
 from playwright.sync_api import BrowserContext, Page, TimeoutError as PWTimeoutError
 
-from publisher.models import PublishOptions, PublishResult, PublishTask
+from publisher.models import NonRetryableError, PublishOptions, PublishResult, PublishTask
 from publisher.plugins import PlatformPlugin
 from plugins._common import click_first, fill_first, report_progress, save_shot, set_file_first, visible_first, wait_and_set_file
 
@@ -470,7 +470,10 @@ class DouyinPlugin(PlatformPlugin):
             ], timeout=1000)
 
         shot = save_shot(page, options.screenshot_dir, f"task_{task.id or 0}_douyin_publish_unknown")
-        raise TimeoutError(f"点击发布后未确认到成功状态，请查看截图确认是否已发出: {shot}")
+        raise NonRetryableError(
+            f"点击发布后未确认到成功状态（可能已发布成功，为避免重复发布不自动重试），"
+            f"请查看截图人工确认: {shot}"
+        )
 
 
 PLUGIN = DouyinPlugin()

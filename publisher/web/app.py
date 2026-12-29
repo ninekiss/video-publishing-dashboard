@@ -24,6 +24,7 @@ from publisher.config import (
     resolve_account_for_platform,
     resolve_from_base,
     save_inbox_dir_to_config,
+    save_worker_opts_to_config,
 )
 from publisher.events import bus
 from publisher.models import PublishTask
@@ -44,6 +45,99 @@ MIME_OVERRIDES = {
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
     ".webp": "image/webp", ".gif": "image/gif",
 }
+
+_stdio_redirected = False
+_stdio_log_file = None
+
+
+def convert_webp_cover_to_png(path: Path) -> Path | None:
+    """把 WebP 图片转为同目录同名 PNG 并返回新路径；非 WebP 返回 None。
+
+    识别规则：扩展名为 .webp，或文件内容实际是 WebP（Pillow 读出的 format == WEBP）。
+    转换失败抛 HTTPException(400)；未安装 Pillow 且确实需要转换时抛 HTTPException(500)。
+    仅用于「更换封面」上传：平台对 WebP 封面兼容性不稳定，统一转 PNG。
+    """
+    is_webp_ext = path.suffix.lower() == ".webp"
+    try:
+        from PIL import Image
+    except ImportError:
+        if is_webp_ext:
+            raise HTTPException(status_code=500, detail="服务端未安装 Pillow，无法把 WebP 封面转为 PNG")
+        return None
+    try:
+        png_inplace = False
+        png_path: Path | None = None
+        tmp = path.with_name(path.name + ".tmp_png")
+        with Image.open(path) as im:
+            fmt = (im.format or "").upper()
+            if not is_webp_ext and fmt != "WEBP":
+                return None
+            if im.mode in ("CMYK", "YCbCr", "LAB", "HSV", "I", "F"):
+                im = im.convert("RGB")
+            if not is_webp_ext:
+                # 扩展名不是 .webp 但内容实际是 WebP：原地转为 PNG（保持原文件名，不产生副本）
+                im.save(tmp, format="PNG")
+                png_inplace = True
+            else:
+                png_path = path.with_suffix(".png")
+                counter = 1
+                while png_path.exists():
+                    png_path = path.with_name(f"{path.stem}_{counter}.png")
+                    counter += 1
+                im.save(png_path, format="PNG")
+        if png_inplace:
+            tmp.replace(path)
+            return None
+        return png_path
+    except HTTPException:
+        raise
+    except Exception as e:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise HTTPException(status_code=400, detail=f"WebP 封面解析失败，无法转为 PNG: {e}")
+
+
+def ensure_stdio_redirect(cfg: dict[str, Any]) -> None:
+    """非交互式启动（无控制台窗口/输出被重定向）时，把 stdout/stderr 落到 data/web_server.log。
+
+    后台启动时进程继承的 stdout/stderr 管道会随启动它的终端关闭而断开；
+    Playwright driver 等子进程继承该句柄后启动即失败（报 Connection closed while reading from the driver）。
+    重定向到日志文件后子进程继承有效文件句柄，同时保留运行日志。
+    交互式控制台（如双击 start.bat）保持原样，日志仍显示在窗口里。
+    """
+    global _stdio_redirected, _stdio_log_file
+    if _stdio_redirected:
+        return
+    import os
+    import sys
+
+    try:
+        if sys.stdout.isatty() and sys.stderr.isatty():
+            return
+    except Exception:
+        pass
+    base = Path(cfg.get("_base_dir") or ".")
+    try:
+        log_dir = base / "data"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_path = log_dir / "web_server.log"
+        try:
+            if log_path.exists() and log_path.stat().st_size > 2 * 1024 * 1024:
+                old = log_dir / "web_server.old.log"
+                if old.exists():
+                    old.unlink()
+                log_path.rename(old)
+        except Exception:
+            pass
+        f = open(log_path, "a", encoding="utf-8", buffering=1)
+        os.dup2(f.fileno(), 1)
+        os.dup2(f.fileno(), 2)
+        _stdio_log_file = f
+        _stdio_redirected = True
+    except Exception:
+        pass
 
 
 def _guess_mime(path: Path) -> str:
@@ -73,12 +167,15 @@ class WebState:
         self._worker_lock = threading.Lock()
         self._worker: Worker | None = None
         self._worker_thread: threading.Thread | None = None
+        web_cfg = self.cfg.get("web") or {}
+        # 运行设置从 config.yaml 恢复（上次修改已写回配置，重启不重置）；
+        # dry_run_override 未配置该键时默认 True（演练保护），显式 null 表示跟随任务设置
         self.worker_opts: dict[str, Any] = {
             "workers": int((self.cfg.get("queue") or {}).get("workers", 1)),
             "headless": False,
             "browser_mode": (self.cfg.get("browser") or {}).get("mode", "dev"),
-            "dry_run_override": True,
-            "hold_seconds": 0.0,
+            "dry_run_override": web_cfg["dry_run_override"] if "dry_run_override" in web_cfg else True,
+            "hold_seconds": float(web_cfg.get("hold_seconds") or 0),
         }
         self.account_logged_in: dict[str, bool | None] = {}
         self.account_login_checked_at: dict[str, float] = {}
@@ -175,6 +272,31 @@ class WebState:
         }
 
     # ---------- Worker 后台线程管理 ----------
+    def _persist_worker_opts(self, changed: dict[str, Any]) -> None:
+        """把运行设置写回 config.yaml，下次启动工作台沿用（失败只记日志，不影响热更新）。"""
+        keys = ("workers", "browser_mode", "dry_run_override", "hold_seconds")
+        payload = {k: changed[k] for k in keys if k in changed}
+        if not payload:
+            return
+        cfg_path = Path(self.cfg.get("_config_path") or (self.base_dir / "config.yaml"))
+        backup_root = self.base_dir / "data" / "config_backups"
+        try:
+            info = save_worker_opts_to_config(cfg_path, payload, backup_root=backup_root)
+        except Exception as e:
+            bus.log(f"[运行设置写入配置失败] {e}", level="error")
+            return
+        if not info.get("changed"):
+            return
+        # 同步内存中的配置快照，保证后续读取一致
+        if "workers" in payload:
+            self.cfg.setdefault("queue", {})["workers"] = int(payload["workers"])
+        if "browser_mode" in payload:
+            self.cfg.setdefault("browser", {})["mode"] = str(payload["browser_mode"])
+        for k in ("dry_run_override", "hold_seconds"):
+            if k in payload:
+                self.cfg.setdefault("web", {})[k] = payload[k]
+        bus.log(f"[运行设置已写入配置] {info.get('written')}（下次启动工作台沿用）")
+
     def worker_status(self) -> dict[str, Any]:
         with self._worker_lock:
             alive = self._worker_thread is not None and self._worker_thread.is_alive()
@@ -193,6 +315,14 @@ class WebState:
                 self.worker_opts["dry_run_override"] = opts["dry_run_override"]
             if "headless" in opts and opts["headless"] is not None:
                 self.worker_opts["headless"] = bool(opts["headless"])
+            # 持久化到 config.yaml（dry_run_override 显式传 None 也要写回）
+            changed = {
+                k: self.worker_opts[k]
+                for k in ("workers", "browser_mode", "dry_run_override", "hold_seconds")
+                if k in opts and (k == "dry_run_override" or opts[k] is not None)
+            }
+            if changed:
+                self._persist_worker_opts(changed)
 
             alive = self._worker_thread is not None and self._worker_thread.is_alive()
             if alive and self._worker is not None:
@@ -203,7 +333,7 @@ class WebState:
                 "ok": True,
                 "applied_live": False,
                 "opts": dict(self.worker_opts),
-                "notes": {"all": "Worker 未在运行，参数已保存，下次启动时生效"},
+                "notes": {"all": "Worker 未在运行，参数已保存并写入配置，下次启动时生效"},
             }
 
     def start_worker(self, opts: dict[str, Any]) -> bool:
@@ -219,6 +349,10 @@ class WebState:
             if opts.get("browser_mode"):
                 merged["browser_mode"] = normalize_browser_mode(opts["browser_mode"])
             self.worker_opts = merged
+            # 启动参数同样写回配置，下次启动沿用
+            self._persist_worker_opts({
+                k: merged[k] for k in ("workers", "browser_mode", "dry_run_override", "hold_seconds")
+            })
 
             stop_event = threading.Event()
             worker = Worker(
@@ -522,6 +656,7 @@ class PickFolderRequest(BaseModel):
 
 
 def create_app(config_path: str | None = None) -> FastAPI:
+    ensure_stdio_redirect(load_config(config_path))
     state = WebState(config_path)
 
     @asynccontextmanager
@@ -802,6 +937,24 @@ def create_app(config_path: str | None = None) -> FastAPI:
             async for chunk in request.stream():
                 f.write(chunk)
 
+        # WebP 封面自动转为 PNG（平台对 WebP 兼容性不稳定），转换失败则清理已写入的临时文件
+        converted_from = None
+        try:
+            converted = await run_in_threadpool(convert_webp_cover_to_png, dest)
+        except HTTPException:
+            try:
+                dest.unlink()
+            except OSError:
+                pass
+            raise
+        if converted is not None:
+            converted_from = dest.name
+            try:
+                dest.unlink()
+            except OSError:
+                pass
+            dest = converted
+
         fields: dict[str, Any] = {slot: str(dest)} if platform is None else {"platforms": {platform: {"cover": str(dest)}}}
         try:
             saved = save_asset_sidecar(vp, fields, backup_root=state.base_dir / "data" / "yaml_backups")
@@ -813,13 +966,15 @@ def create_app(config_path: str | None = None) -> FastAPI:
             raise HTTPException(status_code=500, detail=f"写入同名 YAML 失败: {e}")
 
         slot_label = {"cover": "主封面", "cover_43": "4:3 封面", "cover_34": "3:4 封面", "cover_169": "16:9 封面"}.get(slot, f"{platform} 专属封面")
-        bus.log(f"已更换封面（{slot_label}）: {vp.name} → {dest.name}（已写入同名 YAML，原文件已备份）")
+        conv_note = f"（{converted_from} 为 WebP，已转为 PNG）" if converted_from else ""
+        bus.log(f"已更换封面（{slot_label}）: {vp.name} → {dest.name}{conv_note}（已写入同名 YAML，原文件已备份）")
         return {
             "ok": True,
             "video_path": str(vp),
             "slot": slot,
             "saved": str(dest),
             "name": dest.name,
+            "converted_from": converted_from,
             "yaml_path": saved.get("yaml_path"),
             "created": bool(saved.get("created")),
             "fields": saved.get("fields") or [],

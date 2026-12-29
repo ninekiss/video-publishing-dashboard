@@ -397,6 +397,10 @@
           <button class="sm" data-action="select-all-assets">全选</button>
           <button class="sm" data-action="select-none-assets">清空</button>
         </div>
+        <div class="row small" style="margin-bottom:8px;justify-content:space-between;gap:6px">
+          <label class="row" style="gap:5px;color:var(--text);cursor:pointer;margin:0" title="批量入队开关：仅影响底部浮出条/批量编辑里的「加入队列」与批量预检；单素材入队请在素材抽屉里单独勾选，互不影响。默认去重：同一平台+账号+视频已在队列中或已成功发布时会自动跳过"><input type="checkbox" data-allow-dup style="margin:0"> 批量入队允许重复</label>
+          <span class="muted" id="allowDupHint">批量默认去重</span>
+        </div>
       </div>
       <div class="panel-bd" style="padding-top:0;padding-bottom:8px" id="assetListWrap">
         <div id="assetList"><div class="muted small">正在加载素材...</div></div>
@@ -405,6 +409,7 @@
         <div class="asset-float-bar popover-anchor" role="region" aria-label="已选素材批量操作">
           <label class="af-count" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;margin:0" title="勾选全选当前筛选出的素材，取消勾选则清空已选"><input type="checkbox" id="assetFloatCheck" style="margin:0;flex-shrink:0"><span>已选 <b id="selCountFloat">0</b> 项</span></label>
           <div class="row" style="gap:5px;flex-wrap:nowrap">
+            <label class="row small" style="gap:4px;color:var(--text);cursor:pointer;margin:0" title="批量入队开关（与素材库上方的勾选框同一个）：勾选后本浮条的批量入队忽略去重；不影响单个素材在抽屉里的独立设置"><input type="checkbox" data-allow-dup style="margin:0">重复入队</label>
             <button class="sm" id="btnBulkEdit" data-action="toggle-pop" data-pop="bulkEditPop" data-icon="sliders-horizontal" aria-haspopup="true" aria-expanded="false">批量编辑</button>
             <button class="sm primary" id="btnEnqueueSelected" data-action="enqueue-selected" style="font-weight:600">加入队列</button>
           </div>
@@ -424,7 +429,7 @@
               <div class="row" style="flex-wrap:nowrap"><input type="text" id="bulkAddTags" placeholder="AI视频, 日常" style="flex:1"><button class="sm" data-action="apply-add-tags">追加已选</button></div>
             </div>
             <div class="row" style="justify-content:space-between;margin-top:4px">
-              <label class="row" style="gap:4px"><input type="checkbox" id="bulkDedup" checked> 入队去重</label>
+              <label class="row" style="gap:4px" title="批量入队开关（与素材库上方的勾选框同一个）：勾选后批量入队忽略去重；不影响单个素材在抽屉里的独立设置"><input type="checkbox" data-allow-dup> 批量入队允许重复</label>
               <button class="sm" data-action="save-selected-yaml" data-icon="save" title="将所选素材当前编辑后的标题/标签/简介/平台参数写入各自同名 YAML">批量保存 YAML</button>
             </div>
             <div class="pop-divider"></div>
@@ -565,23 +570,6 @@
   </div>
 </div>
 
-<datalist id="dlDyDecl">
-  <option value="无需添加自主声明"></option>
-  <option value="内容由AI生成"></option>
-  <option value="内容为个人观点或见解"></option>
-  <option value="内容为转载信息"></option>
-  <option value="内容含营销推广信息"></option>
-  <option value="虚构演绎，仅供娱乐"></option>
-</datalist>
-<datalist id="dlBiDecl">
-  <option value="内容无需标注"></option>
-  <option value="含AI生成内容"></option>
-  <option value="含虚构演绎内容"></option>
-  <option value="内容含营销信息"></option>
-  <option value="个人观点，仅供参考"></option>
-  <option value="内容为转载"></option>
-</datalist>
-
 <!-- 素材选择器弹窗：内嵌 /picker，选好后上传到当前素材目录 -->
 <div class="modal-mask picker-mask" id="pickerMask">
   <div class="picker-modal">
@@ -638,6 +626,16 @@ const ico = (name, size = 13) => (window.AppIcon ? window.AppIcon(name, size) : 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mediaUrl = p => '/api/media?path=' + encodeURIComponent(p);
 const pluginNames = () => appState.plugins.map(p => p.name);
+
+// 创作声明下拉选项：原生 datalist 在输入框已有值时只显示匹配当前文本的一条，改为 select 才能完整选择
+const BI_DECLARATIONS = ['内容无需标注', '含AI生成内容', '含虚构演绎内容', '内容含营销信息', '个人观点，仅供参考', '内容为转载'];
+const DY_DECLARATIONS = ['无需添加自主声明', '内容由AI生成', '内容为个人观点或见解', '内容为转载信息', '内容含营销推广信息', '虚构演绎，仅供娱乐'];
+function declOptions(list, value, emptyLabel) {
+  const cur = String(value || '');
+  const vals = list.slice();
+  if (cur && !vals.includes(cur)) vals.push(cur);
+  return `<option value="">${esc(emptyLabel)}</option>` + vals.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+}
 const parseTags = s => (String(s || '').split(/[,，]/).map(x => x.trim().replace(/^#+/, '').trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i));
 
 function toast(msg, type = '') {
@@ -782,8 +780,27 @@ function syncAssetFloatCheck() {
   cb.title = cb.checked ? '取消全选（清空所有勾选）' : '全选当前筛选出的素材';
 }
 
+// 入队去重选项分两套、互不影响：
+// 1) 批量开关 allowDupEnqueue：仅作用于浮出条/批量编辑的批量入队（勾选框带 data-allow-dup，持久化到 localStorage）
+// 2) 单素材开关 assetAllowDup：仅作用于该素材的抽屉入队/行内「入队」/抽屉预检（只在本次页面会话内有效，入队成功后自动清除）
+let allowDupEnqueue = false;
+try { allowDupEnqueue = localStorage.getItem('wbAllowDupEnqueue') === '1'; } catch (e) {}
+const assetAllowDup = new Map();
+function isAssetAllowDup(vp) { return assetAllowDup.get(vp) === true; }
+function syncAllowDupUI() {
+  document.querySelectorAll('[data-allow-dup]').forEach(cb => { cb.checked = allowDupEnqueue; });
+  const hint = $('allowDupHint');
+  if (hint) {
+    hint.textContent = allowDupEnqueue ? '批量允许重复（忽略去重）' : '批量默认去重';
+    hint.style.color = allowDupEnqueue ? 'var(--amber-text)' : '';
+  }
+  const b = $('btnEnqueueSelected');
+  if (b) b.title = allowDupEnqueue ? '批量允许重复入队：忽略入队去重，同一视频可再次入队' : '批量入队去重：同一平台+账号+视频已在队列或已成功发布时会跳过（勾选“重复入队”可忽略）';
+}
+
 function renderEnqueueBtnText() {
   syncAssetFloatCheck();
+  syncAllowDupUI();
   renderGuide();
   const n = [...selected].length;
   const btn = $('btnEnqueueSelected');
@@ -849,7 +866,7 @@ async function setSafetyProtected(on) {
     try {
       const r = await api('/api/worker/config', 'POST', { dry_run_override: true });
       await loadState(true);
-      toast('演练保护已开启：' + (r.applied_live ? '运行中 Worker 立即切换，下一个任务起强制只演练' : '已锁定，Worker 启动后按演练执行'), 'success');
+      toast('演练保护已开启：' + (r.applied_live ? '运行中 Worker 立即切换，下一个任务起强制只演练' : '已锁定，Worker 启动后按演练执行') + '（已写入配置，下次启动沿用）', 'success');
     } catch (e) { toast('切换演练保护失败: ' + e.message, 'error'); }
     return;
   }
@@ -871,7 +888,7 @@ async function setSafetyProtected(on) {
   try {
     await api('/api/worker/config', 'POST', { dry_run_override: null });
     await loadState(true);
-    toast('已解除演练保护（跟随任务自身演练/正式设置）', 'success');
+    toast('已解除演练保护（跟随任务自身演练/正式设置，已写入配置，下次启动沿用）', 'success');
   } catch (e) { toast('解除失败: ' + e.message, 'error'); }
 }
 
@@ -914,7 +931,7 @@ async function pushWorkerConfig(opts, hintLabel) {
       appState.worker.opts = Object.assign({}, appState.worker.opts || {}, r.opts);
       renderWorker();
     }
-    const msg = r.applied_live ? '已热更新，无需重启 Worker' : '已保存，下次启动 Worker 生效';
+    const msg = r.applied_live ? '已热更新并写入配置，无需重启 Worker' : '已保存并写入配置，下次启动 Worker 生效';
     toast((Object.values(r.notes || {}).join('\n')) || (hintLabel ? `${hintLabel}：${msg}` : msg), 'success');
   } catch (e) {
     toast('Worker 参数修改失败: ' + e.message, 'error');
@@ -1238,7 +1255,7 @@ function renderAssets() {
         <div class="asset-sub-line" title="${esc(sub)} · ${esc(platText)}"><span class="asset-sub-path">${esc(sub)}</span>${platsHtml ? '<span class="sub-sep">·</span><span class="asset-sub-plats">' + platsHtml + '</span>' : '<span class="sub-sep">·</span><span>未选平台</span>'}</div>
       </div>
       <div class="asset-row-acts" data-action-stop="1">
-        <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列">${ico('send', 12)}入队</button>
+        <button class="sm" data-action="enqueue-one" data-idx="${i}" title="单独预检并加入队列${isAssetAllowDup(a.video_path) ? '（本素材已允许重复入队）' : '（可在抽屉里勾选“本素材允许重复入队”）'}">${ico('send', 12)}入队</button>
       </div>
     </div>`;
   }).join('');
@@ -1383,7 +1400,7 @@ window.addEventListener('message', async e => {
     await scanAssets('refresh');
     renderAssets(); renderEnqueueBtnText();
     if (drawerState && drawerState.mode === 'asset' && drawerState.key === vp) openAssetDrawer(vp, true);
-    toast(`封面已更换（${label}）并写入同名 YAML${d.created ? '（新建）' : '（原文件已备份）'}：${d.name || ''}`, 'success');
+    toast(`封面已更换（${label}）并写入同名 YAML${d.created ? '（新建）' : '（原文件已备份）'}：${d.name || ''}${d.converted_from ? `（WebP 已转为 PNG）` : ''}`, 'success');
     return;
   }
   if (d.type === 'materials:uploaded') {
@@ -1415,11 +1432,11 @@ window.addEventListener('paste', e => {
 });
 
 // ---------- 入队前预检与入队 ----------
-async function precheckItems(items) {
-  return api('/api/precheck', 'POST', { items, force: !$('bulkDedup').checked });
+async function precheckItems(items, force = allowDupEnqueue) {
+  return api('/api/precheck', 'POST', { items, force });
 }
 
-async function enqueueFlow(targetAssets, successCloseDrawer = false) {
+async function enqueueFlow(targetAssets, successCloseDrawer = false, force = allowDupEnqueue) {
   if (!targetAssets.length) return toast('请先勾选至少一个素材', 'error');
   const items = targetAssets.map(a => draftToPayload(a, ensureDraft(a)));
   const noPlat = targetAssets.filter((a, idx) => !items[idx].platforms.length);
@@ -1427,7 +1444,7 @@ async function enqueueFlow(targetAssets, successCloseDrawer = false) {
 
   toast('正在预检素材与平台参数...');
   let pre;
-  try { pre = await precheckItems(items); } catch (e) { return toast('预检失败: ' + e.message, 'error'); }
+  try { pre = await precheckItems(items, force); } catch (e) { return toast('预检失败: ' + e.message, 'error'); }
 
   // 按 video_path+platform 精确判定，避免不同素材平台数不同导致索引错位
   const validPairs = new Set(pre.items.filter(r => r.status === 'ok').map(r => r.video_path + '|' + r.platform));
@@ -1452,6 +1469,7 @@ async function enqueueFlow(targetAssets, successCloseDrawer = false) {
     requireAck: danger,
     confirmText: okItems.length ? `确认入队 ${okItems.length} 个任务` : '无可入队任务',
     desc: `预检结果：通过 ${s.ok} 项，去重/规则跳过 ${s.skip} 项，校验拒绝 ${s.error} 项。` +
+      (force ? (targetAssets.length === 1 ? '（本素材已勾选“允许重复入队”，本次忽略入队去重。）' : '（批量入队已勾选“允许重复入队”，本次忽略入队去重。）') : '') +
       (s.worker_override === true ? '（Worker 当前为强制演练保护，即使标记正式也只会演练。）' : ''),
     items: itemsHtml.slice(0, 40),
     ackText: danger ? `我已核对发布账号、标题与平台，确认真实发表上述正式任务` : '',
@@ -1459,15 +1477,16 @@ async function enqueueFlow(targetAssets, successCloseDrawer = false) {
   if (!ok || !okItems.length) return;
 
   try {
-    const r = await api('/api/enqueue', 'POST', { items: okItems, force: !$('bulkDedup').checked });
+    const r = await api('/api/enqueue', 'POST', { items: okItems, force });
     let msg = `成功入队 ${r.created.length} 个任务` + (r.created.length ? `（#${r.created.slice(0, 8).join(', #')}${r.created.length > 8 ? '...' : ''}）` : '');
     if (r.skipped.length) msg += `；去重跳过 ${r.skipped.length} 个`;
     if (r.rejected.length) msg += `\n入队时拒绝 ${r.rejected.length} 个：\n` + r.rejected.slice(0, 3).join('\n');
     toast(msg, r.created.length ? 'success' : 'error');
     if (okItems.length) {
-      // 入队后取消这些素材的勾选，方便继续挑下一批
-      for (const it of okItems) selected.delete(it.video_path);
+      // 入队后取消这些素材的勾选，方便继续挑下一批；单素材“允许重复入队”一次性生效，入队后自动清除
+      for (const it of okItems) { selected.delete(it.video_path); assetAllowDup.delete(it.video_path); }
       renderAssets(); renderEnqueueBtnText();
+      if (successCloseDrawer) closeDrawer();
     }
     await loadState(true);
     if (successCloseDrawer) closeDrawer();
@@ -1537,7 +1556,7 @@ function openAssetDrawer(vp, forceRebuild = false) {
     : '<div class="small muted">无封面（将使用平台自动截帧）</div>';
 
   const slotBtns = `
-    <div class="row" style="gap:5px;margin-top:7px" title="更换封面：选择一张图片替换对应槽位；图片保存到视频同目录，并写入同名 YAML（原 YAML 自动备份）">
+    <div class="row" style="gap:5px;margin-top:7px" title="更换封面：选择一张图片替换对应槽位；图片保存到视频同目录，并写入同名 YAML（原 YAML 自动备份）。选 WebP 会自动转成 PNG 保存">
       <span class="small muted">更换封面：</span>
       <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover" title="更换主封面：平台默认封面 / B站空间封面，也是抖音兜底封面">主封面</button>
       <button class="sm" data-action="change-cover" data-vp="${esc(vp)}" data-slot="cover_43" title="更换 4:3 封面：抖音 4:3 封面 / B站首页推荐 4:3 封面">4:3</button>
@@ -1555,7 +1574,7 @@ function openAssetDrawer(vp, forceRebuild = false) {
         <div class="grid2">
           <div class="field"><label>抖音专属标题</label><input type="text" data-df="plat.title" data-plat="${p}" value="${esc(ov.title)}"></div>
           <div class="field"><label>抖音追加话题（逗号分隔）</label><input type="text" data-df="plat.tags" data-plat="${p}" value="${esc(ov.tags)}"></div>
-          <div class="field"><label>抖音自主声明</label><input type="text" list="dlDyDecl" data-df="plat.declaration" data-plat="${p}" value="${esc(ov.declaration)}" placeholder="留空跟随配置/不改动"></div>
+          <div class="field"><label>抖音自主声明</label><select data-df="plat.declaration" data-plat="${p}">${declOptions(DY_DECLARATIONS, ov.declaration, '留空跟随配置/不改动')}</select></div>
           <div class="field"><label>抖音指定账号</label><select data-df="plat.account" data-plat="${p}">${accOpts}</select></div>
         </div>`;
     } else if (p === 'bilibili') {
@@ -1564,7 +1583,7 @@ function openAssetDrawer(vp, forceRebuild = false) {
           <div class="field"><label>B站专属标题（≤80字）</label><input type="text" data-df="plat.title" data-plat="${p}" value="${esc(ov.title)}"></div>
           <div class="field"><label>B站追加话题</label><input type="text" data-df="plat.tags" data-plat="${p}" value="${esc(ov.tags)}"></div>
           <div class="field"><label>B站分区（如：日常）</label><input type="text" data-df="plat.category" data-plat="${p}" value="${esc(ov.category)}"></div>
-          <div class="field"><label>B站创作声明</label><input type="text" list="dlBiDecl" data-df="plat.declaration" data-plat="${p}" value="${esc(ov.declaration)}"></div>
+          <div class="field"><label>B站创作声明</label><select data-df="plat.declaration" data-plat="${p}">${declOptions(BI_DECLARATIONS, ov.declaration, '留空跟随配置（默认内容无需标注）')}</select></div>
           <div class="field"><label>B站版权</label>
             <select data-df="plat.copyright" data-plat="${p}">
               <option value="" ${!ov.copyright ? 'selected' : ''}>留空（跟随配置）</option>
@@ -1623,7 +1642,8 @@ function openAssetDrawer(vp, forceRebuild = false) {
       <button class="sm" data-action="reset-asset-draft" title="放弃当前未存草稿，恢复为扫描到的 YAML 值">${ico('rotate-ccw', 12)}还原草稿</button>
       <button class="sm" data-action="save-one-yaml">${ico('save', 12)}保存到 YAML</button>
     </div>
-    <div class="row" style="gap:6px">
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <label class="row small" style="gap:4px;color:var(--text);cursor:pointer;margin:0" title="只对当前素材生效：勾选后本素材的「加入队列」与「预检」忽略去重；不影响其他素材，也不影响批量入队开关。入队成功后自动取消勾选"><input type="checkbox" data-asset-allow-dup ${isAssetAllowDup(a.video_path) ? 'checked' : ''} style="margin:0">本素材允许重复入队</label>
       <button class="sm" data-action="precheck-one">${ico('list-checks', 12)}预检</button>
       <button class="${isSafetyProtected() ? 'primary' : 'danger-solid'}" data-action="enqueue-one-drawer">${ico('send', 12)}加入队列</button>
     </div>`;
@@ -1670,7 +1690,7 @@ function renderTaskDrawer(t) {
   const running = t.status === 'running';
   const ro = running ? 'disabled' : '';
   const exUpdates = drawerTaskForm;
-  let platFields = `<div class="field"><label>${esc(t.platform)} 创作声明 declaration</label><input type="text" list="${t.platform === 'douyin' ? 'dlDyDecl' : 'dlBiDecl'}" data-tf="declaration" value="${esc(f.declaration)}" ${ro}></div>`;
+  let platFields = `<div class="field"><label>${esc(t.platform)} 创作声明 declaration</label><select data-tf="declaration" ${ro}>${declOptions(t.platform === 'douyin' ? DY_DECLARATIONS : BI_DECLARATIONS, f.declaration, '留空跟随配置/不改动')}</select></div>`;
   if (t.platform === 'bilibili') {
     platFields += `
       <div class="grid2">
@@ -1823,8 +1843,7 @@ function visibleTasks() {
 
 function taskCardSig() {
   const list = visibleTasks();
-  return JSON.stringify(list.map(t => [t.id, t.status, t.progress, t.step, t.error, t.attempts, t.title, t.dry_run, t.result_message, !!t.screenshot, selected.size, [...taskSelected].sort((a,b)=>a-b)]))
-    + '|' + (isSafetyProtected() ? 's' : 'l');
+  return JSON.stringify(list.map(t => [t.id, t.status, t.progress, t.step, t.error, t.attempts, t.title, t.dry_run, t.result_message, !!t.screenshot, selected.size, [...taskSelected].sort((a,b)=>a-b)]));
 }
 
 function renderTasks() {
@@ -1854,9 +1873,8 @@ function renderTasks() {
     } else {
       box.innerHTML = list.map(t => {
         const pct = t.status === 'success' ? 100 : (t.progress || 0);
-        const ov = appState.worker?.opts?.dry_run_override;
-        const effDry = ov === true ? true : ov === false ? false : t.dry_run;
-        const modeTag = `<span class="task-mode-badge ${effDry ? 'dry' : 'real'}">${effDry ? '演练' : '正式'}</span>`;
+        // 队列里的标识只反映任务入队时的模式标记，不随安全总开关（dry_run_override）变化
+        const modeTag = `<span class="task-mode-badge ${t.dry_run ? 'dry' : 'real'}" title="任务入队时的模式标记（不随安全总开关变化）">${t.dry_run ? '演练' : '正式'}</span>`;
         const checked = taskSelected.has(t.id);
         const errLine = t.error ? `<div class="small ellipsis" style="color:var(--red-text);margin-top:4px" title="${esc(t.error)}">${esc(t.error)}</div>` : '';
         const stepTxt = t.step || (t.status === 'pending' ? '排队等待' : (STATUS_NAMES[t.status] || t.status));
@@ -2535,16 +2553,16 @@ document.addEventListener('click', async e => {
       if (a) await saveDraftsToYaml([a], true);
       break;
     }
-    case 'enqueue-selected': await enqueueFlow(selectedAssetObjs()); break;
+    case 'enqueue-selected': await enqueueFlow(selectedAssetObjs(), false, allowDupEnqueue); break;
     case 'enqueue-one': {
       const a = assets[parseInt(actionEl.dataset.idx, 10)];
-      if (a) await enqueueFlow([a], true);
+      if (a) await enqueueFlow([a], true, isAssetAllowDup(a.video_path));
       break;
     }
     case 'enqueue-one-drawer': {
       if (!drawerState || drawerState.mode !== 'asset') break;
       const a = assets.find(x => x.video_path === drawerState.key);
-      if (a) await enqueueFlow([a], true);
+      if (a) await enqueueFlow([a], true, isAssetAllowDup(a.video_path));
       break;
     }
     case 'precheck-one': {
@@ -2552,7 +2570,7 @@ document.addEventListener('click', async e => {
       const a = assets.find(x => x.video_path === drawerState.key);
       if (!a) break;
       try {
-        const r = await precheckItems([draftToPayload(a, ensureDraft(a))]);
+        const r = await precheckItems([draftToPayload(a, ensureDraft(a))], isAssetAllowDup(a.video_path));
         const pItems = r.items.map(it => `<span class="plat-tag ${esc(it.platform)}">${esc(it.platform)}</span> ${esc(it.account)} · ${esc(it.title)}<div class="small" style="margin-top:2px;color:${it.status === 'ok' ? 'var(--green-text)' : it.status === 'skip' ? 'var(--amber-text)' : 'var(--red-text)'}">${it.status === 'ok' ? '校验通过' : it.status === 'skip' ? '跳过' : '拒绝'}${it.reason ? '：' + esc(it.reason) : ''}${it.warnings.length ? ' ｜ 提示：' + esc(it.warnings.join('；')) : ''}</div>`);
         await showConfirm({ title: '单素材入队预检结果', desc: `通过 ${r.summary.ok} / 跳过 ${r.summary.skip} / 拒绝 ${r.summary.error}`, items: pItems.length ? pItems : ['未选择任何目标平台'], confirmText: '知道了' });
       } catch (err) { toast('预检失败: ' + err.message, 'error'); }
@@ -2612,6 +2630,18 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'uploadInput') { uploadFiles(t.files); return; }
+  if (t.matches && t.matches('[data-asset-allow-dup]')) {
+    if (drawerState && drawerState.mode === 'asset') {
+      if (t.checked) assetAllowDup.set(drawerState.key, true); else assetAllowDup.delete(drawerState.key);
+    }
+    return;
+  }
+  if (t.matches && t.matches('[data-allow-dup]')) {
+    allowDupEnqueue = !!t.checked;
+    try { localStorage.setItem('wbAllowDupEnqueue', allowDupEnqueue ? '1' : '0'); } catch (e) {}
+    syncAllowDupUI();
+    return;
+  }
   if (t.classList.contains('bulk-plat-cb')) {
     if (t.checked) bulkPlatforms.add(t.value); else bulkPlatforms.delete(t.value);
     $('bulkPlatforms').dataset.sig = JSON.stringify([...bulkPlatforms]) + '|' + pluginNames().join(',');
